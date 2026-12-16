@@ -155,7 +155,7 @@ const firebaseConfig = {
 
 const $ = id => document.getElementById(id);
 let db, me, partnerId = null, room = null, waiting = false, session = 0, subs = [];
-let banned = false, typingOn = false, typingTimer = null, game = null;
+let banned = false, typingOn = false, game = null;
 const ONLINE_MIN = 50; // العدد الحقيقي يظهر للزوار من هذا الرقم وفوگ
 
 const status = t => $("status").textContent = $("homestatus").textContent = t;
@@ -283,8 +283,6 @@ async function search(mine) {
 }
 
 function setTyping(on) {
-  clearTimeout(typingTimer);
-  if (on) typingTimer = setTimeout(() => setTyping(false), 2500);
   if (on === typingOn || !room || !partnerId) return;
   typingOn = on;
   set(ref(db, `rooms/${room}/typing/${me}`), on).catch(() => {});
