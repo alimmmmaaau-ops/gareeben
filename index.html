@@ -74,13 +74,29 @@
   .pulse::before, .pulse::after { content: ""; position: absolute; inset: 0; border: 3px solid var(--accent); border-radius: 50%; animation: pulse 1.8s ease-out infinite; }
   .pulse::after { animation-delay: .9s; }
   @keyframes pulse { from { transform: scale(.5); opacity: 1; } to { transform: scale(1.6); opacity: 0; } }
+  :root { --fs: 16px; }
+  .msg { font-size: var(--fs); cursor: pointer; }
+  .msg .r { display: block; font-size: 13px; }
+  .picker { display: flex; gap: 6px; align-self: center; }
+  .picker button { background: var(--card); padding: 4px 10px; font-size: 20px; border: 1px solid var(--line); }
+  #home { overflow-y: auto; justify-content: safe center; min-height: 0; }
+  #home > * { flex-shrink: 0; }
+  .who { display: flex; gap: 8px; width: 100%; max-width: 320px; }
+  select { font: inherit; font-size: 18px; border-radius: 12px; border: 1px solid var(--line); background: var(--deep); color: var(--text); padding: 0 8px; }
+  a { color: var(--accent); }
+  .games { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .games button { padding: 8px; }
+  #reasons { position: fixed; inset: 0; z-index: 9; background: #000a; display: flex; align-items: center; justify-content: center; padding: 24px; }
+  #reasons div { width: 100%; max-width: 340px; background: var(--card); border-radius: 18px; padding: 18px; display: flex; flex-direction: column; gap: 8px; text-align: center; }
+  #timebox { background: var(--card); border: 1px solid var(--accent); border-radius: 14px; padding: 10px; text-align: center; display: flex; flex-direction: column; gap: 8px; }
+  #clock { font-size: 13px; color: var(--muted); text-align: center; }
 </style>
 </head>
 <body>
 <section id="gate" hidden>
   <div>
     <h2>قبل ما تبدي 🎭</h2>
-    <p>للبالغين (+18) فقط.<br>كن لطيف، ممنوع الإساءة والتحرش.<br>المحادثات تنحفظ وممكن تنراجع عند الإبلاغ.</p>
+    <p>للبالغين (+18) فقط.<br>كن لطيف، ممنوع الإساءة والتحرش.<br>المحادثات تنحفظ وممكن تنراجع عند الإبلاغ.<br><a href="privacy.html">القوانين والخصوصية</a></p>
     <button id="agree" type="button">عمري 18+ وموافق</button>
     <button id="cancel" type="button" class="gray">رجوع</button>
   </div>
@@ -99,29 +115,48 @@
     <button type="button" class="gray" data-t="tulips">🌷 توليب</button>
   </div>
 </section>
+<section id="reasons" hidden>
+  <div>
+    <b>شنو سبب الإبلاغ؟</b>
+    <button type="button" class="gray" data-why="abuse">إساءة أو تحرش</button>
+    <button type="button" class="gray" data-why="blackmail">ابتزاز أو احتيال</button>
+    <button type="button" class="gray" data-why="minor">يبين قاصر</button>
+    <button type="button" class="gray" data-why="spam">إزعاج أو إعلانات</button>
+    <button type="button" class="gray" data-why="other">سبب ثاني</button>
+    <button type="button" data-why="">رجوع</button>
+  </div>
+</section>
 <main>
   <section id="home">
     <div class="moon">🌙</div>
     <h1>صدفة</h1>
     <p class="tagline">خليك لغز 🎭</p>
     <p class="sub">دردشة عشوائية مجهولة ويا شخص ما تعرفه، بدون تسجيل</p>
+    <div class="who">
+      <input id="nick" maxlength="20" placeholder="اسم مستعار (اختياري)" autocomplete="off">
+      <select id="emoji" aria-label="رمز اختياري"><option value="">➖</option><option>🌙</option><option>🦊</option><option>☕</option><option>🐈‍⬛</option><option>🌷</option><option>🦆</option><option>⭐</option><option>🎭</option></select>
+    </div>
     <button id="start" disabled>ابدأ</button>
     <button id="share" class="gray" type="button">شارك الموقع 🔗</button>
-    <button type="button" class="gray themebtn">🎨 الثيم</button>
+    <div class="row"><button type="button" class="gray themebtn">🎨 الثيم</button><button type="button" class="gray fontbtn">🔠 الخط</button></div>
+    <a href="privacy.html">القوانين والخصوصية</a>
     <button id="install" type="button" class="gray" hidden>📲 ثبّت التطبيق</button>
     <div id="online" class="sub" hidden></div>
     <div id="homestatus" class="sub">جاري التحميل...</div>
   </section>
   <section id="chatview" hidden>
-    <header><b>🌙 صدفة</b><span><button type="button" class="gray themebtn">🎨</button> <button id="mute" class="gray" type="button">🔔</button></span></header>
+    <header><b>🌙 صدفة</b><span><button type="button" class="gray fontbtn">🔠</button> <button type="button" class="gray themebtn">🎨</button> <button id="mute" class="gray" type="button">🔔</button></span></header>
     <div id="status"></div>
+    <div id="clock" hidden></div>
     <div id="chat"></div>
     <div id="typing" class="hint" hidden>الطرف الثاني يكتب...</div>
     <div id="game" hidden></div>
-    <div class="row">
-      <button id="ice" class="gray" type="button" style="flex:1">🎲 سؤال</button>
-      <button id="playxo" class="gray" type="button" style="flex:1">❌⭕ اكس او</button>
-      <button id="playrps" class="gray" type="button" style="flex:1">✊ حجرة ورقة</button>
+    <div id="timebox" hidden><b id="timetext"></b><button id="more" type="button">نكمل 🤝</button></div>
+    <div class="games">
+      <button id="ice" class="gray" type="button">🎲 سؤال</button>
+      <button id="playwyr" class="gray" type="button">🤔 لو خيروك</button>
+      <button id="playxo" class="gray" type="button">❌⭕ اكس او</button>
+      <button id="playrps" class="gray" type="button">✊ حجرة ورقة</button>
     </div>
     <form class="row" id="form">
       <input id="text" maxlength="500" placeholder="اكتب رسالتك" autocomplete="off" disabled>
@@ -177,6 +212,10 @@ const firebaseConfig = {
 const $ = id => document.getElementById(id);
 let db, me, partnerId = null, room = null, waiting = false, session = 0, subs = [];
 let banned = false, typingOn = false, game = null;
+const MYSTERY_SECONDS = 300; // مؤقت الغموض: 5 دقايق
+const REACTIONS = ["❤️", "😂", "😮", "👍"];
+const WYR = [["تسافر للماضي", "تسافر للمستقبل"], ["تقرا أفكار الناس", "تختفي متى ما تريد"], ["تعيش بالبحر", "تعيش بالجبل"], ["شتا طول السنة", "صيف طول السنة"], ["فلوس هواية ووقت قليل", "وقت هواية وفلوس قليلة"], ["بدون موبايل شهر", "بدون أكلتك المفضلة سنة"], ["تعرف كل اللغات", "تعزف كل الآلات"], ["سهر للفجر", "گعدة من الفجر"]];
+let live = false, clockTimer = null, reacts = {};
 const ONLINE_MIN = 50; // العدد الحقيقي يظهر للزوار من هذا الرقم وفوگ
 
 const status = t => $("status").textContent = $("homestatus").textContent = t;
@@ -213,6 +252,91 @@ function block(uid) {
   try { localStorage.setItem("blocked_" + me, JSON.stringify([...new Set([...blocked(), uid])].slice(-200))); } catch (e) {}
 }
 
+const saved = k => { try { return localStorage.getItem(k) || ""; } catch (e) { return ""; } };
+const keep = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+$("nick").value = saved("nick"); $("emoji").value = saved("emoji");
+$("nick").onchange = () => keep("nick", $("nick").value.trim());
+$("emoji").onchange = () => keep("emoji", $("emoji").value);
+const SIZES = ["16px", "19px", "22px"];
+let size = Math.max(0, SIZES.indexOf(saved("fs")));
+const applySize = () => document.documentElement.style.setProperty("--fs", SIZES[size]);
+applySize();
+document.querySelectorAll(".fontbtn").forEach(b => b.onclick = () => { size = (size + 1) % SIZES.length; keep("fs", SIZES[size]); applySize(); });
+
+function stopClock() {
+  clearInterval(clockTimer);
+  $("clock").hidden = $("timebox").hidden = true;
+}
+
+function startClock(id) {
+  const end = Date.now() + MYSTERY_SECONDS * 1000;
+  let votes = {}, done = false, expired = false;
+  const lock = on => { $("text").disabled = $("send").disabled = $("ice").disabled = $("playwyr").disabled = $("playxo").disabled = $("playrps").disabled = on; };
+  const paint = () => {
+    if (done || !live) return;
+    const left = Math.max(0, Math.ceil((end - Date.now()) / 1000));
+    const mineYes = votes[me] === true, theirs = votes[partnerId] === true;
+    if (mineYes && theirs) {
+      done = true; stopClock(); if (expired) lock(false);
+      hint("🔓 الاثنين وافقوا، كملوا براحتكم"); return;
+    }
+    $("clock").hidden = left === 0;
+    $("clock").textContent = `⏳ ${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`;
+    if (left > 30) return;
+    $("timebox").hidden = false;
+    $("timetext").textContent = mineYes ? "ننتظر موافقة الغريب..." : theirs ? "الغريب يريد يكمل، وانت؟" : left ? "قرب يخلص وقت الغموض" : "خلص وقت الغموض ⏳";
+    $("more").hidden = mineYes;
+    if (!left && !expired) { expired = true; setTyping(false); lock(true); }
+  };
+  $("more").onclick = () => set(ref(db, `rooms/${id}/more/${me}`), true).catch(() => {});
+  // إذا القواعد الجديدة ما منشورة، ماكو مؤقت
+  subs.push(onValue(ref(db, `rooms/${id}/more`), snap => {
+    votes = snap.val() || {};
+    if (done) return;
+    if (!clockTimer) clockTimer = setInterval(paint, 500);
+    paint();
+  }, () => {}));
+}
+
+function showPartner(p) {
+  if (!live || !p) return;
+  let name = String(p.name || "").slice(0, 20);
+  if (linkPattern.test(name)) name = "";
+  const emoji = [...$("emoji").options].some(o => o.value === p.emoji) ? p.emoji : "";
+  status(`متصل ويا ${name || "شخص غريب"} ${emoji}. سلّم عليه 👋`);
+}
+
+function paintReacts() {
+  document.querySelectorAll(".msg").forEach(div => {
+    div.querySelector(".r")?.remove();
+    const list = Object.values(reacts[div.dataset.key] || {}).filter(x => REACTIONS.includes(x));
+    if (!list.length) return;
+    const span = document.createElement("span");
+    span.className = "r";
+    span.textContent = list.join(" ");
+    div.append(span);
+  });
+}
+
+function pickReaction(div) {
+  const old = $("chat").querySelector(".picker");
+  const same = old && old.previousSibling === div;
+  old?.remove();
+  if (same || !live) return;
+  const row = document.createElement("div");
+  row.className = "picker";
+  REACTIONS.forEach(emoji => {
+    const b = document.createElement("button");
+    b.type = "button"; b.textContent = emoji;
+    b.onclick = () => {
+      row.remove();
+      set(ref(db, `rooms/${room}/react/${div.dataset.key}/${me}`), emoji).catch(() => hint("⚠️ التفاعل يحتاج قواعد Firebase الجديدة"));
+    };
+    row.append(b);
+  });
+  div.after(row);
+}
+
 function radar(on) {
   $("radar")?.remove();
   if (!on) return;
@@ -223,7 +347,9 @@ function radar(on) {
 }
 
 function controls(chatting, active) {
-  $("playxo").disabled = $("playrps").disabled = !chatting;
+  $("playxo").disabled = $("playrps").disabled = $("playwyr").disabled = !chatting;
+  live = chatting;
+  if (!chatting) stopClock();
   if (!chatting) { $("typing").hidden = true; $("game").hidden = true; }
   $("text").disabled = $("send").disabled = $("report").disabled = $("ice").disabled = !chatting;
   $("stop").disabled = !active;
@@ -237,6 +363,10 @@ async function leave() {
   subs.forEach(off => off());
   subs = [];
   setTyping(false);
+  stopClock();
+  clockTimer = null;
+  reacts = {};
+  live = false;
   const oldRoom = room, wasWaiting = waiting;
   room = null;
   waiting = false;
@@ -328,6 +458,7 @@ const needRules = () => hint("⚠️ الألعاب تحتاج قواعد Fireba
 const saveGame = value => set(ref(db, `rooms/${room}/game`), value).catch(needRules);
 const newXO = () => saveGame({ type: "xo", board: "---------", turn: me, x: me });
 const newRPS = () => saveGame({ type: "rps" });
+const newWYR = () => saveGame({ type: "wyr", q: Math.floor(Math.random() * WYR.length) });
 
 function el(tag, text, onclick) {
   const e = document.createElement(tag);
@@ -371,6 +502,18 @@ function renderGame(g) {
       if (!mine) for (const k in HANDS) bar.append(el("button", HANDS[k], () => set(ref(db, `rooms/${room}/game/c/${me}`), k).catch(needRules)));
     }
   }
+  if (g.type === "wyr") {
+    const q = WYR[g.q] || WYR[0], mine = g.c && g.c[me], theirs = g.c && g.c[partnerId];
+    box.append(el("b", "لو خيروك 🤔"));
+    ["a", "b"].forEach((k, i) => {
+      const marks = mine && theirs ? (mine === k ? " ← أنت" : "") + (theirs === k ? " ← الغريب" : "") : mine === k ? " ✔" : "";
+      const btn = el("button", q[i] + marks, () => { if (!(game.c && game.c[me])) set(ref(db, `rooms/${room}/game/c/${me}`), k).catch(needRules); });
+      btn.className = "gray";
+      box.append(btn);
+    });
+    if (mine && !theirs) box.append(el("div", "ننتظر الغريب..."));
+    if (mine && theirs) bar.append(el("button", "سؤال ثاني 🔄", newWYR));
+  }
   bar.append(el("button", "إغلاق ✖", () => saveGame(null)));
   [...bar.children].forEach(x => x.classList.add("gray"));
   box.append(bar);
@@ -389,10 +532,18 @@ async function connect(id, mine) {
     const div = document.createElement("div");
     div.className = "msg" + (m.from === me ? " me" : "");
     div.textContent = m.text;
+    div.dataset.key = snap.key;
+    div.onclick = () => pickReaction(div);
     $("chat").append(div);
+    paintReacts();
     $("chat").scrollTop = $("chat").scrollHeight;
     if (m.from !== me) beep();
   }));
+  clockTimer = null;
+  set(ref(db, `rooms/${id}/profile/${me}`), { name: $("nick").value.trim().slice(0, 20), emoji: $("emoji").value }).catch(() => {});
+  subs.push(onValue(ref(db, `rooms/${id}/profile/${partnerId}`), snap => showPartner(snap.val()), () => {}));
+  subs.push(onValue(ref(db, `rooms/${id}/react`), snap => { reacts = snap.val() || {}; paintReacts(); }, () => {}));
+  startClock(id);
   subs.push(onValue(ref(db, `rooms/${id}/typing/${partnerId}`), snap => { $("typing").hidden = snap.val() !== true; }, () => {}));
   subs.push(onValue(ref(db, `rooms/${id}/game`), snap => renderGame(snap.val()), () => {}));
   onDisconnect(ref(db, `rooms/${id}/typing/${me}`)).remove().catch(() => {});
@@ -425,13 +576,17 @@ $("start").onclick = () => {
 $("agree").onclick = () => { agreed = true; $("gate").hidden = true; unlockSound(); start(); };
 $("cancel").onclick = () => $("gate").hidden = true;
 $("next").onclick = async () => {
-  if (!waiting) return start();
+  if (!waiting) {
+    if (live && !confirm("تريد تنهي هاي المحادثة وتروح للتالي؟")) return;
+    return start();
+  }
   await leave(); // إلغاء البحث والبقاء بنفس الصفحة
   radar(false);
   status("تم إلغاء البحث.");
   controls(false, true);
 };
 $("stop").onclick = async () => {
+  if (live && !confirm("متأكد تريد تنهي المحادثة؟")) return;
   await leave();
   status("انتهت المحادثة.");
   controls(false, false);
@@ -441,6 +596,7 @@ $("mute").onclick = () => { muted = !muted; $("mute").textContent = muted ? "�
 $("text").oninput = () => setTyping($("text").value !== "");
 $("playxo").onclick = () => room && newXO();
 $("playrps").onclick = () => room && newRPS();
+$("playwyr").onclick = () => room && newWYR();
 $("ice").onclick = () => {
   if (!room) return;
   const q = "🎲 " + questions[Math.floor(Math.random() * questions.length)];
@@ -453,11 +609,15 @@ $("share").onclick = async () => {
     else { await navigator.clipboard.writeText(url); status("انتسخ الرابط ✅"); }
   } catch (e) {}
 };
-$("report").onclick = async () => {
-  if (!room) return;
+$("report").onclick = () => { if (room) $("reasons").hidden = false; };
+$("reasons").onclick = async e => {
+  const why = e.target.dataset.why;
+  if (why === undefined && e.target !== $("reasons")) return;
+  $("reasons").hidden = true;
+  if (!why || !room) return;
   if (partnerId) block(partnerId);
-  // القيمة = معرّف الشخص المبلغ عليه، حتى صاحب الموقع يگدر يحظره
-  try { await set(ref(db, `reports/${room}/${me}`), partnerId || true); } catch (e) {}
+  // about = معرّف المبلغ عليه (انسخه إلى banned لحظره)، why = السبب
+  try { await set(ref(db, `reports/${room}/${me}`), { about: partnerId || "", why }); } catch (e) {}
   await leave();
   status("وصل الإبلاغ، وما راح تتطابق وياه مرة ثانية.");
   controls(false, false);

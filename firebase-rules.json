@@ -43,6 +43,29 @@
         "game": {
           ".read": "auth != null && root.child('rooms').child($room).child('users').child(auth.uid).exists()",
           ".write": "auth != null && root.child('rooms').child($room).child('users').child(auth.uid).exists() && !root.child('banned').child(auth.uid).exists()"
+        },
+        "profile": {
+          ".read": "auth != null && root.child('rooms').child($room).child('users').child(auth.uid).exists()",
+          "$uid": {
+            ".write": "auth != null && root.child('rooms').child($room).child('users').child(auth.uid).exists() && !root.child('banned').child(auth.uid).exists() && auth.uid === $uid",
+            ".validate": "newData.child('name').isString() && newData.child('name').val().length <= 20"
+          }
+        },
+        "react": {
+          ".read": "auth != null && root.child('rooms').child($room).child('users').child(auth.uid).exists()",
+          "$msg": {
+            "$uid": {
+              ".write": "auth != null && root.child('rooms').child($room).child('users').child(auth.uid).exists() && !root.child('banned').child(auth.uid).exists() && auth.uid === $uid",
+              ".validate": "newData.isString() && newData.val().length <= 8"
+            }
+          }
+        },
+        "more": {
+          ".read": "auth != null && root.child('rooms').child($room).child('users').child(auth.uid).exists()",
+          "$uid": {
+            ".write": "auth != null && root.child('rooms').child($room).child('users').child(auth.uid).exists() && !root.child('banned').child(auth.uid).exists() && auth.uid === $uid",
+            ".validate": "newData.val() === true"
+          }
         }
       }
     },
