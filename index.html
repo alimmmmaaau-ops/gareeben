@@ -5,38 +5,74 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>غريبين | دردشة مجهولة بين شخصين</title>
 <meta name="description" content="دردشة نصية مجهولة بين شخصين ما يعرفون بعض، بدون تسجيل.">
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700;900&display=swap" rel="stylesheet">
 <style>
-  * { box-sizing: border-box; margin: 0; }
-  body { font-family: system-ui, sans-serif; background: #11131a; color: #eee; height: 100dvh; display: flex; justify-content: center; }
-  main { width: 100%; max-width: 520px; display: flex; flex-direction: column; padding: 16px; gap: 10px; }
-  h1 { text-align: center; }
-  p.note { text-align: center; color: #9aa; font-size: 13px; }
-  #status { text-align: center; color: #c9b6ff; }
-  #chat { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
-  .msg { padding: 9px 13px; border-radius: 16px; max-width: 80%; background: #252938; align-self: flex-end; overflow-wrap: anywhere; white-space: pre-wrap; }
-  .msg.me { background: #6c4cf1; align-self: flex-start; }
-  .row { display: flex; gap: 8px; }
-  input { flex: 1; min-width: 0; padding: 12px; border-radius: 12px; border: 0; background: #252938; color: #fff; font-size: 16px; }
-  button { padding: 12px 16px; border: 0; border-radius: 12px; background: #6c4cf1; color: #fff; font-size: 15px; cursor: pointer; }
-  button.gray { background: #3a3f52; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  [hidden] { display: none !important; }
+  body { font-family: 'Tajawal', system-ui, sans-serif; color: #f8fafc; height: 100dvh; display: flex; justify-content: center;
+    background: radial-gradient(1.5px 1.5px at 12% 18%, #fff8, transparent), radial-gradient(1px 1px at 78% 9%, #fff7, transparent),
+      radial-gradient(1.5px 1.5px at 88% 42%, #fff5, transparent), radial-gradient(1px 1px at 24% 70%, #fff6, transparent),
+      radial-gradient(1px 1px at 64% 82%, #fff5, transparent), radial-gradient(circle at 50% 0%, #1e3a5f, #0f172a 55%, #0b1120); }
+  main { width: 100%; max-width: 520px; display: flex; flex-direction: column; padding: 14px; gap: 10px; min-height: 0; }
+  button { font: inherit; font-weight: 700; padding: 11px 16px; border: 0; border-radius: 12px; background: #14b8a6; color: #042f2e; cursor: pointer; }
+  button.gray { background: #1e293b; color: #cbd5e1; border: 1px solid #334155; }
+  button.red { background: #e11d48; color: #fff; }
   button:disabled, input:disabled { opacity: .4; }
+  #home { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; text-align: center; }
+  .moon { font-size: 64px; }
+  #home h1 { font-size: 52px; font-weight: 900; color: #2dd4bf; }
+  .tagline { font-size: 22px; }
+  .sub { color: #94a3b8; font-size: 15px; }
+  #start { font-size: 24px; padding: 16px 0; width: 100%; max-width: 320px; border-radius: 40px; box-shadow: 0 0 30px #14b8a666; }
+  #chatview { flex: 1; display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+  header { display: flex; justify-content: space-between; align-items: center; }
+  header b { font-size: 22px; color: #2dd4bf; }
+  header button { padding: 6px 12px; }
+  #status { text-align: center; color: #5eead4; font-size: 15px; }
+  #chat { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; background: #1e293bb3; border: 1px solid #334155; border-radius: 16px; padding: 12px; }
+  .hint { text-align: center; color: #94a3b8; font-size: 13px; }
+  .msg { padding: 9px 13px; border-radius: 16px; max-width: 80%; background: #334155; align-self: flex-end; overflow-wrap: anywhere; white-space: pre-wrap; }
+  .msg.me { background: #14b8a6; color: #042f2e; align-self: flex-start; }
+  .row { display: flex; gap: 8px; }
+  input { flex: 1; min-width: 0; font: inherit; font-size: 16px; padding: 12px; border-radius: 12px; border: 1px solid #334155; background: #0b1120; color: #fff; }
+  #gate { position: fixed; inset: 0; background: #0f172af5; z-index: 10; display: flex; align-items: center; justify-content: center; padding: 24px; }
+  #gate div { max-width: 360px; display: flex; flex-direction: column; gap: 14px; text-align: center; line-height: 1.8; }
 </style>
 </head>
 <body>
-<main>
-  <h1>غريبين</h1>
-  <p class="note">للبالغين +18 فقط. لا تشارك اسمك أو رقمك أو صورك. المحادثات تنحفظ وممكن تنراجع عند الإبلاغ.</p>
-  <div id="status">جاري التحميل...</div>
-  <div id="chat"></div>
-  <form class="row" id="form">
-    <input id="text" maxlength="500" placeholder="اكتب رسالتك" autocomplete="off" disabled>
-    <button id="send" disabled>إرسال</button>
-  </form>
-  <div class="row">
-    <button id="next" disabled style="flex:1">ابدأ</button>
-    <button id="stop" class="gray" disabled>إنهاء</button>
-    <button id="report" class="gray" disabled>إبلاغ</button>
+<section id="gate" hidden>
+  <div>
+    <h2>قبل ما تبدي 🎭</h2>
+    <p>للبالغين (+18) فقط.<br>كن لطيف، ممنوع الإساءة والتحرش.<br>المحادثات تنحفظ وممكن تنراجع عند الإبلاغ.</p>
+    <button id="agree" type="button">عمري 18+ وموافق</button>
+    <button id="cancel" type="button" class="gray">رجوع</button>
   </div>
+</section>
+<main>
+  <section id="home">
+    <div class="moon">🌙</div>
+    <h1>غريبين</h1>
+    <p class="tagline">خليك لغز 🎭</p>
+    <p class="sub">دردشة مجهولة ويا شخص ما تعرفه، بدون تسجيل</p>
+    <button id="start" disabled>ابدأ</button>
+    <button id="share" class="gray" type="button">شارك الموقع 🔗</button>
+    <div id="homestatus" class="sub">جاري التحميل...</div>
+  </section>
+  <section id="chatview" hidden>
+    <header><b>🌙 غريبين</b><button id="mute" class="gray" type="button">🔔</button></header>
+    <div id="status"></div>
+    <div id="chat"></div>
+    <button id="ice" class="gray" type="button">🎲 سؤال يكسر الجليد</button>
+    <form class="row" id="form">
+      <input id="text" maxlength="500" placeholder="اكتب رسالتك" autocomplete="off" disabled>
+      <button id="send" disabled>إرسال</button>
+    </form>
+    <div class="row">
+      <button id="next" class="red" style="flex:1">التالي</button>
+      <button id="stop" class="gray">إنهاء</button>
+      <button id="report" class="gray">إبلاغ</button>
+    </div>
+  </section>
 </main>
 
 <script type="module">
@@ -57,12 +93,40 @@ const firebaseConfig = {
 const $ = id => document.getElementById(id);
 let db, me, room = null, waiting = false, session = 0, subs = [];
 
-const status = t => $("status").textContent = t;
+const status = t => $("status").textContent = $("homestatus").textContent = t;
+const show = chatting => { $("home").hidden = chatting; $("chatview").hidden = !chatting; };
+const hint = t => { const d = document.createElement("div"); d.className = "hint"; d.textContent = t; $("chat").append(d); $("chat").scrollTop = $("chat").scrollHeight; };
+
+// الروابط ممنوعة، الأرقام والحسابات مسموحة
+const linkPattern = /(https?:\/\/|www\.)\S+|(^|[^@\w.-])([a-z0-9-]+\.)+(com|net|org|me|io|app|co|ly|gg|xyz|info|link|site|online|top|iq|sa)(?![a-z0-9_])/i;
+
+let audio = null, muted = false;
+function beep() {
+  if (muted || !audio) return;
+  const o = audio.createOscillator(), g = audio.createGain();
+  o.frequency.value = 720;
+  g.gain.setValueAtTime(0.12, audio.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + 0.25);
+  o.connect(g).connect(audio.destination);
+  o.start();
+  o.stop(audio.currentTime + 0.25);
+}
+
+const questions = [
+  "شنو أغرب موقف صار وياك؟",
+  "لو ربحت مليون دولار هسه، شنو أول شي تسويه؟",
+  "تحب السهر لو الكعدة من الصبح؟",
+  "شنو أكلة ما تمل منها؟",
+  "شنو آخر أغنية سمعتها؟",
+  "لو تگدر تسافر هسه، وين تروح؟",
+  "شنو شي تعلمته متأخر؟",
+  "شنو أكثر شي يضحكك؟"
+];
 function controls(chatting, active) {
-  $("text").disabled = $("send").disabled = $("report").disabled = !chatting;
+  $("text").disabled = $("send").disabled = $("report").disabled = $("ice").disabled = !chatting;
   $("stop").disabled = !active;
   $("next").disabled = false;
-  $("next").textContent = active ? "التالي" : "ابدأ";
+  $("start").disabled = false;
 }
 
 async function leave() {
@@ -84,7 +148,9 @@ async function start() {
   $("next").disabled = true;
   await leave();
   const mine = session;
+  show(true);
   $("chat").replaceChildren();
+  hint("💡 خليك لغز 🎭");
   status("ندورلك على شخص...");
   controls(false, true);
   $("next").disabled = $("stop").disabled = true;
@@ -124,6 +190,7 @@ async function connect(id, mine) {
   await onDisconnect(ref(db, `rooms/${id}/left`)).set(true);
   if (mine !== session) return;
   status("متصل ويا شخص غريب. سلّم عليه 👋");
+  beep();
   controls(true, true);
   subs.push(onChildAdded(ref(db, `rooms/${id}/messages`), snap => {
     const m = snap.val();
@@ -132,6 +199,7 @@ async function connect(id, mine) {
     div.textContent = m.text;
     $("chat").append(div);
     $("chat").scrollTop = $("chat").scrollHeight;
+    if (m.from !== me) beep();
   }));
   subs.push(onValue(ref(db, `rooms/${id}/left`), snap => {
     if (!snap.val()) return;
@@ -145,14 +213,40 @@ $("form").onsubmit = e => {
   e.preventDefault();
   const text = $("text").value.trim();
   if (!text || !room) return;
+  if (linkPattern.test(text)) { hint("🚫 الروابط ممنوعة"); return; }
   push(ref(db, `rooms/${room}/messages`), { from: me, text });
   $("text").value = "";
 };
+let agreed = false;
+function unlockSound() {
+  try { audio ||= new AudioContext(); audio.resume(); } catch (e) {}
+}
+$("start").onclick = () => {
+  unlockSound();
+  if (!agreed) { $("gate").hidden = false; return; }
+  start();
+};
+$("agree").onclick = () => { agreed = true; $("gate").hidden = true; unlockSound(); start(); };
+$("cancel").onclick = () => $("gate").hidden = true;
 $("next").onclick = start;
 $("stop").onclick = async () => {
   await leave();
   status("انتهت المحادثة.");
   controls(false, false);
+  show(false);
+};
+$("mute").onclick = () => { muted = !muted; $("mute").textContent = muted ? "🔕" : "🔔"; };
+$("ice").onclick = () => {
+  if (!room) return;
+  const q = "🎲 " + questions[Math.floor(Math.random() * questions.length)];
+  push(ref(db, `rooms/${room}/messages`), { from: me, text: q });
+};
+$("share").onclick = async () => {
+  const url = location.href.split("#")[0];
+  try {
+    if (navigator.share) await navigator.share({ title: "غريبين", text: "خليك لغز 🎭", url });
+    else { await navigator.clipboard.writeText(url); status("انتسخ الرابط ✅"); }
+  } catch (e) {}
 };
 $("report").onclick = async () => {
   if (!room) return;
@@ -160,6 +254,7 @@ $("report").onclick = async () => {
   await leave();
   status("وصل الإبلاغ.");
   controls(false, false);
+  show(false);
 };
 
 try {
@@ -168,7 +263,7 @@ try {
   await setPersistence(auth, inMemoryPersistence);
   me = (await signInAnonymously(auth)).user.uid;
   db = getDatabase(app);
-  status("اضغط ابدأ حتى تحچي ويا شخص غريب.");
+  status("");
   controls(false, false);
 } catch (e) {
   status("ما گدرنا نتصل. تأكد من إعدادات Firebase.");
