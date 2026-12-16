@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>غريبين | دردشة مجهولة بين شخصين</title>
+<title>صدفة | دردشة مجهولة بين شخصين</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
@@ -101,7 +101,7 @@
 <main>
   <section id="home">
     <div class="moon">🌙</div>
-    <h1>غريبين</h1>
+    <h1>صدفة</h1>
     <p class="tagline">خليك لغز 🎭</p>
     <p class="sub">دردشة مجهولة ويا شخص ما تعرفه، بدون تسجيل</p>
     <button id="start" disabled>ابدأ</button>
@@ -112,7 +112,7 @@
     <div id="homestatus" class="sub">جاري التحميل...</div>
   </section>
   <section id="chatview" hidden>
-    <header><b>🌙 غريبين</b><span><button type="button" class="gray themebtn">🎨</button> <button id="mute" class="gray" type="button">🔔</button></span></header>
+    <header><b>🌙 صدفة</b><span><button type="button" class="gray themebtn">🎨</button> <button id="mute" class="gray" type="button">🔔</button></span></header>
     <div id="status"></div>
     <div id="chat"></div>
     <div id="typing" class="hint" hidden>الطرف الثاني يكتب...</div>
@@ -448,7 +448,7 @@ $("ice").onclick = () => {
 $("share").onclick = async () => {
   const url = location.href.split("#")[0];
   try {
-    if (navigator.share) await navigator.share({ title: "غريبين", text: "خليك لغز 🎭", url });
+    if (navigator.share) await navigator.share({ title: "صدفة", text: "خليك لغز 🎭", url });
     else { await navigator.clipboard.writeText(url); status("انتسخ الرابط ✅"); }
   } catch (e) {}
 };
