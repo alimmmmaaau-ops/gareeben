@@ -59,6 +59,11 @@
   [data-theme="duck"] header b, [data-theme="duck"] #status, [data-theme="gingham"] header b, [data-theme="gingham"] #status, [data-theme="tulips"] header b, [data-theme="tulips"] #status { background: #ffffffe0; border-radius: 12px; padding: 2px 10px; }
   [data-theme="plane"] body { background: linear-gradient(#0006, #0008), url(themes/plane.jpg) center bottom / cover no-repeat #0f1420; }
   [data-theme="plane"] .sub, [data-theme="cat-night"] .sub { color: #fff; text-shadow: 0 1px 4px #000; }
+  #game { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 10px; text-align: center; display: flex; flex-direction: column; gap: 8px; align-items: center; }
+  .board { display: grid; grid-template-columns: repeat(3, 52px); gap: 6px; direction: ltr; }
+  .board button { height: 52px; padding: 0; font-size: 22px; }
+  #game .row { justify-content: center; }
+  #chat { min-height: 90px; }
 </style>
 </head>
 <body>
@@ -93,13 +98,20 @@
     <button id="start" disabled>ابدأ</button>
     <button id="share" class="gray" type="button">شارك الموقع 🔗</button>
     <button type="button" class="gray themebtn">🎨 الثيم</button>
+    <div id="online" class="sub" hidden></div>
     <div id="homestatus" class="sub">جاري التحميل...</div>
   </section>
   <section id="chatview" hidden>
     <header><b>🌙 غريبين</b><span><button type="button" class="gray themebtn">🎨</button> <button id="mute" class="gray" type="button">🔔</button></span></header>
     <div id="status"></div>
     <div id="chat"></div>
-    <button id="ice" class="gray" type="button">🎲 سؤال يكسر الجليد</button>
+    <div id="typing" class="hint" hidden>الطرف الثاني يكتب...</div>
+    <div id="game" hidden></div>
+    <div class="row">
+      <button id="ice" class="gray" type="button" style="flex:1">🎲 سؤال</button>
+      <button id="playxo" class="gray" type="button" style="flex:1">❌⭕ اكس او</button>
+      <button id="playrps" class="gray" type="button" style="flex:1">✊ حجرة ورقة</button>
+    </div>
     <form class="row" id="form">
       <input id="text" maxlength="500" placeholder="اكتب رسالتك" autocomplete="off" disabled>
       <button id="send" disabled>إرسال</button>
@@ -128,8 +140,8 @@
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-import { getAuth, setPersistence, inMemoryPersistence, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
-import { getDatabase, ref, push, set, onValue, onChildAdded, onDisconnect, runTransaction } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+import { getAuth, setPersistence, browserLocalPersistence, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+import { getDatabase, ref, push, set, get, onValue, onChildAdded, onDisconnect, runTransaction } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
 
 // ===== الصق إعدادات مشروعك من Firebase هنا =====
 const firebaseConfig = {
@@ -142,7 +154,9 @@ const firebaseConfig = {
 // ===============================================
 
 const $ = id => document.getElementById(id);
-let db, me, room = null, waiting = false, session = 0, subs = [];
+let db, me, partnerId = null, room = null, waiting = false, session = 0, subs = [];
+let banned = false, typingOn = false, typingTimer = null, game = null;
+const ONLINE_MIN = 50; // العدد الحقيقي يظهر للزوار من هذا الرقم وفوگ
 
 const status = t => $("status").textContent = $("homestatus").textContent = t;
 const show = chatting => { $("home").hidden = chatting; $("chatview").hidden = !chatting; };
@@ -173,7 +187,14 @@ const questions = [
   "شنو شي تعلمته متأخر؟",
   "شنو أكثر شي يضحكك؟"
 ];
+const blocked = () => { try { return JSON.parse(localStorage.getItem("blocked_" + me)) || []; } catch (e) { return []; } };
+function block(uid) {
+  try { localStorage.setItem("blocked_" + me, JSON.stringify([...new Set([...blocked(), uid])].slice(-200))); } catch (e) {}
+}
+
 function controls(chatting, active) {
+  $("playxo").disabled = $("playrps").disabled = !chatting;
+  if (!chatting) { $("typing").hidden = true; $("game").hidden = true; }
   $("text").disabled = $("send").disabled = $("report").disabled = $("ice").disabled = !chatting;
   $("stop").disabled = !active;
   $("next").disabled = false;
@@ -185,6 +206,7 @@ async function leave() {
   session++;
   subs.forEach(off => off());
   subs = [];
+  setTyping(false);
   const oldRoom = room, wasWaiting = waiting;
   room = null;
   waiting = false;
@@ -197,33 +219,54 @@ async function leave() {
 }
 
 async function start() {
+  if (banned) return;
   $("next").disabled = true;
   await leave();
-  const mine = session;
   show(true);
+  partnerId = null;
   $("chat").replaceChildren();
   hint("💡 خليك لغز 🎭");
   status("ندورلك على شخص...");
   controls(false, true);
   $("next").disabled = $("stop").disabled = true;
+  await search(session);
+}
 
+async function search(mine) {
   const newRoom = push(ref(db, "rooms")).key;
-  let partner = null;
-  const result = await runTransaction(ref(db, "waiting"), w => {
-    if (!w || w.uid === me) {
+  const mineBlocked = blocked();
+  let partner = null, result;
+  try {
+    result = await runTransaction(ref(db, "waiting"), w => {
       partner = null;
-      return { uid: me, room: newRoom };
-    }
-    partner = w;
-    return null;
-  });
-  if (!result.committed || mine !== session) return;
+      if (!w || w.uid === me) return { uid: me, room: newRoom, no: mineBlocked.join(",") };
+      if (mineBlocked.includes(w.uid) || String(w.no || "").includes(me)) return; // محظور: ننتظر
+      partner = w;
+      return null;
+    });
+  } catch (e) {
+    status("ما گدرنا نتصل. جرّب مرة ثانية.");
+    controls(false, true);
+    return;
+  }
+  if (mine !== session) {
+    if (result.committed && !partner) await runTransaction(ref(db, "waiting"), w => (w && w.uid === me) ? null : w);
+    return;
+  }
   $("next").disabled = false; // زر الإنهاء يبقى باهت لحد ما يتصل
+  if (!result.committed) {
+    waiting = true;
+    $("next").textContent = "إلغاء البحث";
+    setTimeout(() => { if (mine === session) search(mine); }, 3000);
+    return;
+  }
   if (!partner) $("next").textContent = "إلغاء البحث";
 
   const id = partner ? partner.room : newRoom;
   room = id;
   if (partner) {
+    waiting = false;
+    partnerId = partner.uid;
     await set(ref(db, `rooms/${id}/users`), { [me]: true, [partner.uid]: true });
     connect(id, mine);
   } else {
@@ -232,10 +275,75 @@ async function start() {
     subs.push(onValue(ref(db, `rooms/${id}/users`), async snap => {
       if (!snap.exists() || !waiting) return;
       waiting = false;
+      partnerId = Object.keys(snap.val()).find(u => u !== me);
       await onDisconnect(ref(db, "waiting")).cancel();
       connect(id, mine);
     }));
   }
+}
+
+function setTyping(on) {
+  clearTimeout(typingTimer);
+  if (on) typingTimer = setTimeout(() => setTyping(false), 2500);
+  if (on === typingOn || !room || !partnerId) return;
+  typingOn = on;
+  set(ref(db, `rooms/${room}/typing/${me}`), on).catch(() => {});
+}
+
+// ---- الألعاب ----
+const LINES = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+const HANDS = { r: "✊", p: "✋", s: "✌️" };
+const winner = b => { const l = LINES.find(([x,y,z]) => b[x] !== "-" && b[x] === b[y] && b[x] === b[z]); return l ? b[l[0]] : null; };
+const needRules = () => hint("⚠️ الألعاب تحتاج قواعد Firebase الجديدة");
+const saveGame = value => set(ref(db, `rooms/${room}/game`), value).catch(needRules);
+const newXO = () => saveGame({ type: "xo", board: "---------", turn: me, x: me });
+const newRPS = () => saveGame({ type: "rps" });
+
+function el(tag, text, onclick) {
+  const e = document.createElement(tag);
+  if (text) e.textContent = text;
+  if (onclick) { e.type = "button"; e.onclick = onclick; }
+  return e;
+}
+
+function renderGame(g) {
+  game = g;
+  const box = $("game");
+  box.replaceChildren();
+  box.hidden = !g;
+  if (!g) return;
+  const bar = el("div"); bar.className = "row";
+  if (g.type === "xo") {
+    const b = String(g.board), win = winner(b), over = win || !b.includes("-");
+    const mySign = g.x === me ? "X" : "O";
+    box.append(el("b", win ? (win === mySign ? "🎉 فزت!" : "😅 الغريب فاز") : over ? "🤝 تعادل" : g.turn === me ? "دورك (" + mySign + ")" : "دور الغريب..."));
+    const grid = el("div"); grid.className = "board";
+    [...b].slice(0, 9).forEach((c, i) => {
+      const cell = el("button", c === "X" ? "❌" : c === "O" ? "⭕" : "", () => {
+        if (game.turn !== me || over || game.board[i] !== "-") return;
+        const board = game.board.slice(0, i) + mySign + game.board.slice(i + 1);
+        saveGame({ ...game, board, turn: partnerId });
+      });
+      cell.className = "gray";
+      grid.append(cell);
+    });
+    box.append(grid);
+    if (over) bar.append(el("button", "مرة ثانية 🔄", newXO));
+  } else if (g.type === "rps") {
+    const mine = g.c && g.c[me], theirs = g.c && g.c[partnerId];
+    if (mine && theirs) {
+      const beats = { r: "s", p: "r", s: "p" };
+      box.append(el("b", mine === theirs ? "🤝 تعادل" : beats[mine] === theirs ? "🎉 فزت!" : "😅 الغريب فاز"));
+      box.append(el("div", "أنت " + (HANDS[mine] || "") + "  |  الغريب " + (HANDS[theirs] || "")));
+      bar.append(el("button", "مرة ثانية 🔄", newRPS));
+    } else {
+      box.append(el("b", mine ? "ننتظر الغريب..." : "اختار حركتك"));
+      if (!mine) for (const k in HANDS) bar.append(el("button", HANDS[k], () => set(ref(db, `rooms/${room}/game/c/${me}`), k).catch(needRules)));
+    }
+  }
+  bar.append(el("button", "إغلاق ✖", () => saveGame(null)));
+  [...bar.children].forEach(x => x.classList.add("gray"));
+  box.append(bar);
 }
 
 async function connect(id, mine) {
@@ -254,6 +362,9 @@ async function connect(id, mine) {
     $("chat").scrollTop = $("chat").scrollHeight;
     if (m.from !== me) beep();
   }));
+  subs.push(onValue(ref(db, `rooms/${id}/typing/${partnerId}`), snap => { $("typing").hidden = snap.val() !== true; }, () => {}));
+  subs.push(onValue(ref(db, `rooms/${id}/game`), snap => renderGame(snap.val()), () => {}));
+  onDisconnect(ref(db, `rooms/${id}/typing/${me}`)).remove().catch(() => {});
   subs.push(onValue(ref(db, `rooms/${id}/left`), snap => {
     if (!snap.val()) return;
     status("الطرف الثاني طلع من المحادثة.");
@@ -267,7 +378,8 @@ $("form").onsubmit = e => {
   const text = $("text").value.trim();
   if (!text || !room) return;
   if (linkPattern.test(text)) { hint("🚫 الروابط ممنوعة"); return; }
-  push(ref(db, `rooms/${room}/messages`), { from: me, text });
+  setTyping(false);
+  push(ref(db, `rooms/${room}/messages`), { from: me, text }).catch?.(() => hint("⚠️ ما انرسلت"));
   $("text").value = "";
 };
 let agreed = false;
@@ -294,6 +406,9 @@ $("stop").onclick = async () => {
   show(false);
 };
 $("mute").onclick = () => { muted = !muted; $("mute").textContent = muted ? "🔕" : "🔔"; };
+$("text").oninput = () => setTyping($("text").value !== "");
+$("playxo").onclick = () => room && newXO();
+$("playrps").onclick = () => room && newRPS();
 $("ice").onclick = () => {
   if (!room) return;
   const q = "🎲 " + questions[Math.floor(Math.random() * questions.length)];
@@ -308,9 +423,11 @@ $("share").onclick = async () => {
 };
 $("report").onclick = async () => {
   if (!room) return;
-  await set(ref(db, `reports/${room}/${me}`), true);
+  if (partnerId) block(partnerId);
+  // القيمة = معرّف الشخص المبلغ عليه، حتى صاحب الموقع يگدر يحظره
+  try { await set(ref(db, `reports/${room}/${me}`), partnerId || true); } catch (e) {}
   await leave();
-  status("وصل الإبلاغ.");
+  status("وصل الإبلاغ، وما راح تتطابق وياه مرة ثانية.");
   controls(false, false);
   show(false);
 };
@@ -318,11 +435,28 @@ $("report").onclick = async () => {
 try {
   const app = initializeApp(firebaseConfig);
   const auth = getAuth(app);
-  await setPersistence(auth, inMemoryPersistence);
+  await setPersistence(auth, browserLocalPersistence);
   me = (await signInAnonymously(auth)).user.uid;
   db = getDatabase(app);
+  banned = await get(ref(db, `banned/${me}`)).then(x => x.val() === true, () => false);
   status("");
   controls(false, false);
+  if (banned) {
+    $("start").disabled = true;
+    status("🚫 تم حظرك من الموقع.");
+  } else {
+    // عدد المتصلين الحقيقي
+    onValue(ref(db, ".info/connected"), snap => {
+      if (!snap.val()) return;
+      const here = ref(db, `presence/${me}`);
+      onDisconnect(here).remove().then(() => set(here, true)).catch(() => {});
+    });
+    onValue(ref(db, "presence"), snap => {
+      const n = Object.keys(snap.val() || {}).length;
+      $("online").hidden = n < ONLINE_MIN;
+      $("online").textContent = `🟢 ${n} متصلين هسه`;
+    }, () => {});
+  }
 } catch (e) {
   status("ما گدرنا نتصل. تأكد من إعدادات Firebase.");
   console.error(e);

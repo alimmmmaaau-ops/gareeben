@@ -1,0 +1,57 @@
+{
+  "rules": {
+    "banned": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid"
+      }
+    },
+    "presence": {
+      ".read": "auth != null",
+      "$uid": {
+        ".write": "auth != null && auth.uid === $uid",
+        ".validate": "newData.val() === true"
+      }
+    },
+    "waiting": {
+      ".read": "auth != null",
+      ".write": "auth != null && !root.child('banned').child(auth.uid).exists() && (!newData.exists() || newData.child('uid').val() === auth.uid)"
+    },
+    "rooms": {
+      "$room": {
+        "users": {
+          ".read": "auth != null && (!data.exists() || data.child(auth.uid).exists())",
+          ".write": "auth != null && !root.child('banned').child(auth.uid).exists() && !data.exists() && newData.child(auth.uid).exists()"
+        },
+        "messages": {
+          ".read": "auth != null && root.child('rooms').child($room).child('users').child(auth.uid).exists()",
+          "$msg": {
+            ".write": "auth != null && root.child('rooms').child($room).child('users').child(auth.uid).exists() && !root.child('banned').child(auth.uid).exists() && !data.exists()",
+            ".validate": "newData.child('from').val() === auth.uid && newData.child('text').isString() && newData.child('text').val().length <= 500 && !newData.child('text').val().matches(/(http:|https:|www[.])/i)"
+          }
+        },
+        "left": {
+          ".read": "auth != null && root.child('rooms').child($room).child('users').child(auth.uid).exists()",
+          ".write": "auth != null && root.child('rooms').child($room).child('users').child(auth.uid).exists()"
+        },
+        "typing": {
+          ".read": "auth != null && root.child('rooms').child($room).child('users').child(auth.uid).exists()",
+          "$uid": {
+            ".write": "auth != null && root.child('rooms').child($room).child('users').child(auth.uid).exists() && auth.uid === $uid",
+            ".validate": "newData.isBoolean()"
+          }
+        },
+        "game": {
+          ".read": "auth != null && root.child('rooms').child($room).child('users').child(auth.uid).exists()",
+          ".write": "auth != null && root.child('rooms').child($room).child('users').child(auth.uid).exists() && !root.child('banned').child(auth.uid).exists()"
+        }
+      }
+    },
+    "reports": {
+      "$room": {
+        "$uid": {
+          ".write": "auth != null && auth.uid === $uid && root.child('rooms').child($room).child('users').child(auth.uid).exists()"
+        }
+      }
+    }
+  }
+}
