@@ -281,11 +281,15 @@ $("start").onclick = () => {
 };
 $("agree").onclick = () => { agreed = true; $("gate").hidden = true; unlockSound(); start(); };
 $("cancel").onclick = () => $("gate").hidden = true;
-$("next").onclick = () => waiting ? $("stop").onclick() : start();
+$("next").onclick = async () => {
+  if (!waiting) return start();
+  await leave(); // إلغاء البحث والبقاء بنفس الصفحة
+  status("تم إلغاء البحث.");
+  controls(false, true);
+};
 $("stop").onclick = async () => {
-  const cancelled = waiting;
   await leave();
-  status(cancelled ? "" : "انتهت المحادثة.");
+  status("انتهت المحادثة.");
   controls(false, false);
   show(false);
 };
