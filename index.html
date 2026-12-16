@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>غريبين | دردشة مجهولة بين شخصين</title>
+<meta name="description" content="دردشة نصية مجهولة بين شخصين ما يعرفون بعض، بدون تسجيل.">
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  body { font-family: system-ui, sans-serif; background: #11131a; color: #eee; height: 100dvh; display: flex; justify-content: center; }
+  main { width: 100%; max-width: 520px; display: flex; flex-direction: column; padding: 16px; gap: 10px; }
+  h1 { text-align: center; }
+  p.note { text-align: center; color: #9aa; font-size: 13px; }
+  #status { text-align: center; color: #c9b6ff; }
+  #chat { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
+  .msg { padding: 9px 13px; border-radius: 16px; max-width: 80%; background: #252938; align-self: flex-end; overflow-wrap: anywhere; white-space: pre-wrap; }
+  .msg.me { background: #6c4cf1; align-self: flex-start; }
+  .row { display: flex; gap: 8px; }
+  input { flex: 1; min-width: 0; padding: 12px; border-radius: 12px; border: 0; background: #252938; color: #fff; font-size: 16px; }
+  button { padding: 12px 16px; border: 0; border-radius: 12px; background: #6c4cf1; color: #fff; font-size: 15px; cursor: pointer; }
+  button.gray { background: #3a3f52; }
+  button:disabled, input:disabled { opacity: .4; }
+</style>
+</head>
+<body>
+<main>
+  <h1>غريبين</h1>
+  <p class="note">للبالغين +18 فقط. لا تشارك اسمك أو رقمك أو صورك. المحادثات تنحفظ وممكن تنراجع عند الإبلاغ.</p>
+  <div id="status">جاري التحميل...</div>
+  <div id="chat"></div>
+  <form class="row" id="form">
+    <input id="text" maxlength="500" placeholder="اكتب رسالتك" autocomplete="off" disabled>
+    <button id="send" disabled>إرسال</button>
+  </form>
+  <div class="row">
+    <button id="next" disabled style="flex:1">ابدأ</button>
+    <button id="stop" class="gray" disabled>إنهاء</button>
+    <button id="report" class="gray" disabled>إبلاغ</button>
+  </div>
+</main>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getAuth, setPersistence, inMemoryPersistence, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+import { getDatabase, ref, push, set, onValue, onChildAdded, onDisconnect, runTransaction } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+
+// ===== الصق إعدادات مشروعك من Firebase هنا =====
+const firebaseConfig = {
+  apiKey: "AIzaSyBtu-KzkdNA7vkc7PorE4dDoy9W5MdsAkE",
+  authDomain: "gareeben-eaa3a.firebaseapp.com",
+  databaseURL: "https://gareeben-eaa3a-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId: "gareeben-eaa3a",
+  appId: "1:207558125393:web:4b809f07808ccf1275d570"
+};
+// ===============================================
+
+const $ = id => document.getElementById(id);
+let db, me, room = null, waiting = false, session = 0, subs = [];
+
+const status = t => $("status").textContent = t;
+function controls(chatting, active) {
+  $("text").disabled = $("send").disabled = $("report").disabled = !chatting;
+  $("stop").disabled = !active;
+  $("next").disabled = false;
+  $("next").textContent = active ? "التالي" : "ابدأ";
+}
+
+async function leave() {
+  session++;
+  subs.forEach(off => off());
+  subs = [];
+  const oldRoom = room, wasWaiting = waiting;
+  room = null;
+  waiting = false;
+  if (wasWaiting) {
+    await onDisconnect(ref(db, "waiting")).cancel();
+    await runTransaction(ref(db, "waiting"), w => (w && w.uid === me) ? null : w);
+  } else if (oldRoom) {
+    await set(ref(db, `rooms/${oldRoom}/left`), true);
+  }
+}
+
+async function start() {
+  $("next").disabled = true;
+  await leave();
+  const mine = session;
+  $("chat").replaceChildren();
+  status("ندورلك على شخص...");
+  controls(false, true);
+  $("next").disabled = $("stop").disabled = true;
+
+  const newRoom = push(ref(db, "rooms")).key;
+  let partner = null;
+  const result = await runTransaction(ref(db, "waiting"), w => {
+    if (!w || w.uid === me) {
+      partner = null;
+      return { uid: me, room: newRoom };
+    }
+    partner = w;
+    return null;
+  });
+  if (!result.committed || mine !== session) return;
+  $("next").disabled = $("stop").disabled = false;
+
+  const id = partner ? partner.room : newRoom;
+  room = id;
+  if (partner) {
+    await set(ref(db, `rooms/${id}/users`), { [me]: true, [partner.uid]: true });
+    connect(id, mine);
+  } else {
+    waiting = true;
+    await onDisconnect(ref(db, "waiting")).remove();
+    subs.push(onValue(ref(db, `rooms/${id}/users`), async snap => {
+      if (!snap.exists() || !waiting) return;
+      waiting = false;
+      await onDisconnect(ref(db, "waiting")).cancel();
+      connect(id, mine);
+    }));
+  }
+}
+
+async function connect(id, mine) {
+  if (mine !== session) return;
+  await onDisconnect(ref(db, `rooms/${id}/left`)).set(true);
+  if (mine !== session) return;
+  status("متصل ويا شخص غريب. سلّم عليه 👋");
+  controls(true, true);
+  subs.push(onChildAdded(ref(db, `rooms/${id}/messages`), snap => {
+    const m = snap.val();
+    const div = document.createElement("div");
+    div.className = "msg" + (m.from === me ? " me" : "");
+    div.textContent = m.text;
+    $("chat").append(div);
+    $("chat").scrollTop = $("chat").scrollHeight;
+  }));
+  subs.push(onValue(ref(db, `rooms/${id}/left`), snap => {
+    if (!snap.val()) return;
+    status("الطرف الثاني طلع من المحادثة.");
+    controls(false, true);
+    $("report").disabled = false;
+  }));
+}
+
+$("form").onsubmit = e => {
+  e.preventDefault();
+  const text = $("text").value.trim();
+  if (!text || !room) return;
+  push(ref(db, `rooms/${room}/messages`), { from: me, text });
+  $("text").value = "";
+};
+$("next").onclick = start;
+$("stop").onclick = async () => {
+  await leave();
+  status("انتهت المحادثة.");
+  controls(false, false);
+};
+$("report").onclick = async () => {
+  if (!room) return;
+  await set(ref(db, `reports/${room}/${me}`), true);
+  await leave();
+  status("وصل الإبلاغ.");
+  controls(false, false);
+};
+
+try {
+  const app = initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+  await setPersistence(auth, inMemoryPersistence);
+  me = (await signInAnonymously(auth)).user.uid;
+  db = getDatabase(app);
+  status("اضغط ابدأ حتى تحچي ويا شخص غريب.");
+  controls(false, false);
+} catch (e) {
+  status("ما گدرنا نتصل. تأكد من إعدادات Firebase.");
+  console.error(e);
+}
+</script>
+</body>
+</html>
