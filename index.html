@@ -217,7 +217,7 @@ async function start() {
     return null;
   });
   if (!result.committed || mine !== session) return;
-  $("next").disabled = $("stop").disabled = false;
+  $("next").disabled = false; // زر الإنهاء يبقى باهت لحد ما يتصل
 
   const id = partner ? partner.room : newRoom;
   room = id;
