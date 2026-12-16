@@ -4,6 +4,10 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>غريبين | دردشة مجهولة بين شخصين</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="theme-color" content="#0f172a">
 <meta name="description" content="دردشة نصية مجهولة بين شخصين ما يعرفون بعض، بدون تسجيل.">
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700;900&display=swap" rel="stylesheet">
 <style>
@@ -103,6 +107,7 @@
     <button id="start" disabled>ابدأ</button>
     <button id="share" class="gray" type="button">شارك الموقع 🔗</button>
     <button type="button" class="gray themebtn">🎨 الثيم</button>
+    <button id="install" type="button" class="gray" hidden>📲 ثبّت التطبيق</button>
     <div id="online" class="sub" hidden></div>
     <div id="homestatus" class="sub">جاري التحميل...</div>
   </section>
@@ -140,6 +145,16 @@
       if (t) { apply(t); try { localStorage.setItem("theme", t); } catch (e) {} }
       if (t || e.target === panel) panel.hidden = true;
     };
+  })();
+</script>
+
+<script>
+  (() => {
+    let prompt = null;
+    const btn = document.getElementById("install");
+    addEventListener("beforeinstallprompt", e => { e.preventDefault(); prompt = e; btn.hidden = false; });
+    addEventListener("appinstalled", () => btn.hidden = true);
+    btn.onclick = async () => { if (!prompt) return; prompt.prompt(); await prompt.userChoice; prompt = null; btn.hidden = true; };
   })();
 </script>
 
