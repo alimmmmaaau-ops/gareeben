@@ -178,6 +178,7 @@ function controls(chatting, active) {
   $("stop").disabled = !active;
   $("next").disabled = false;
   $("start").disabled = false;
+  $("next").textContent = "التالي";
 }
 
 async function leave() {
@@ -218,6 +219,7 @@ async function start() {
   });
   if (!result.committed || mine !== session) return;
   $("next").disabled = false; // زر الإنهاء يبقى باهت لحد ما يتصل
+  if (!partner) $("next").textContent = "إلغاء البحث";
 
   const id = partner ? partner.room : newRoom;
   room = id;
@@ -279,10 +281,11 @@ $("start").onclick = () => {
 };
 $("agree").onclick = () => { agreed = true; $("gate").hidden = true; unlockSound(); start(); };
 $("cancel").onclick = () => $("gate").hidden = true;
-$("next").onclick = start;
+$("next").onclick = () => waiting ? $("stop").onclick() : start();
 $("stop").onclick = async () => {
+  const cancelled = waiting;
   await leave();
-  status("انتهت المحادثة.");
+  status(cancelled ? "" : "انتهت المحادثة.");
   controls(false, false);
   show(false);
 };
