@@ -12,6 +12,9 @@
 <meta name="description" content="صدفة: دردشة عشوائية مجهولة ويا شخص ما تعرفه، عراقية وعربية، بدون تسجيل. للبالغين فقط.">
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700;900&display=swap" rel="stylesheet">
 <style>
+  *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+  input,textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+  img{-webkit-user-drag:none}
   :root { --text:#f8fafc; --soft:#cbd5e1; --muted:#94a3b8; --glow:#1e3a5f; --bg:#0f172a; --deep:#0b1120; --card:#1e293b; --panel:#1e293bb3; --line:#334155; --main:#14b8a6; --ink:#042f2e; --accent:#2dd4bf; }
   [data-theme="rain"] { --glow:#475569; --bg:#1c2533; --deep:#111823; --card:#2b3647; --panel:#2b3647b3; --line:#475569; --main:#7dd3fc; --ink:#082f49; --accent:#bae6fd; }
   [data-theme="coffee"] { --glow:#6b4423; --bg:#261a12; --deep:#170f0a; --card:#3a291d; --panel:#3a291db3; --line:#5c4332; --main:#e0a95f; --ink:#2b1a08; --accent:#f3c98b; }
@@ -195,6 +198,7 @@
 </script>
 
 <script type="module">
+  document.addEventListener("contextmenu", e => { if (!e.target.closest("input, textarea")) e.preventDefault(); });
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
 import { getAuth, setPersistence, browserLocalPersistence, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 import { getDatabase, ref, push, set, get, onValue, onChildAdded, onDisconnect, runTransaction } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
@@ -577,7 +581,6 @@ $("agree").onclick = () => { agreed = true; $("gate").hidden = true; unlockSound
 $("cancel").onclick = () => $("gate").hidden = true;
 $("next").onclick = async () => {
   if (!waiting) {
-    if (live && !confirm("تريد تنهي هاي المحادثة وتروح للتالي؟")) return;
     return start();
   }
   await leave(); // إلغاء البحث والبقاء بنفس الصفحة
