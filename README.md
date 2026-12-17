@@ -1,3 +1,3 @@
 # صدفة
 دردشة مجهولة بين شخصين
-https://alimmmmaaau-ops.github.io/sodfa/
+https://sodfa-iq.github.io/
