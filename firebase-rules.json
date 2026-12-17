@@ -28,7 +28,7 @@
           ".read": "(auth != null && root.child('rooms').child($room).child('users').child(auth.uid).exists()) || (auth != null && auth.uid === '3WHpVxBfFLgMWJTGBK9ZB7rJ9wT2')",
           "$msg": {
             ".write": "auth != null && root.child('rooms').child($room).child('users').child(auth.uid).exists() && !root.child('banned').child(auth.uid).exists() && !data.exists()",
-            ".validate": "newData.child('from').val() === auth.uid && newData.child('text').isString() && newData.child('text').val().length <= 500 && !newData.child('text').val().matches(/(http:|https:|www[.])/i)"
+            ".validate": "newData.child('from').val() === auth.uid && newData.child('text').isString() && newData.child('text').val().length <= 500 && !newData.child('text').val().matches(/(http:|https:|www[.])/i) && (!newData.child('re').exists() || (newData.child('re').isString() && newData.child('re').val().length <= 60 && !newData.child('re').val().matches(/(http:|https:|www[.])/i)))"
           }
         },
         "left": {
@@ -68,8 +68,17 @@
             ".write": "auth != null && root.child('rooms').child($room).child('users').child(auth.uid).exists() && !root.child('banned').child(auth.uid).exists() && auth.uid === $uid",
             ".validate": "newData.val() === true"
           }
+        },
+        ".write": "(auth != null && auth.uid === '3WHpVxBfFLgMWJTGBK9ZB7rJ9wT2') && !newData.exists()",
+        "reveal": {
+          "$uid": {
+            ".read": "auth != null && root.child('rooms').child($room).child('users').child(auth.uid).exists() && (auth.uid === $uid || root.child('rooms').child($room).child('reveal').child(auth.uid).exists())",
+            ".write": "auth != null && root.child('rooms').child($room).child('users').child(auth.uid).exists() && !root.child('banned').child(auth.uid).exists() && auth.uid === $uid && !data.exists()",
+            ".validate": "newData.isString() && newData.val().length <= 40 && !newData.val().matches(/(http:|https:|www[.])/i)"
+          }
         }
-      }
+      },
+      ".read": "(auth != null && auth.uid === '3WHpVxBfFLgMWJTGBK9ZB7rJ9wT2')"
     },
     "reports": {
       "$room": {

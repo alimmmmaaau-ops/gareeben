@@ -19,6 +19,9 @@ small,code{color:#94a3b8}
 <div id="panel" hidden>
   <h2>البلاغات (<span id="count">0</span>)</h2><div id="reports"></div>
   <h2>المحظورين</h2><div id="bans"></div>
+  <h2>التنظيف</h2>
+  <div class="card"><p>يحذف المحادثات الأقدم من يوم. المحادثات المبلّغ عنها تبقى.</p>
+  <button id="clean" class="red">🧹 احذف المحادثات القديمة</button><p id="cleaned"></p></div>
 </div>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
@@ -76,6 +79,25 @@ async function draw() {
   });
   $("bans").replaceChildren(...(rows.length ? rows : [el("p", "ماكو أحد")]));
 }
+
+// أول 8 حروف من مفتاح Firebase هي وقت إنشائه
+const CHARS = "-0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz";
+const madeAt = key => [...key.slice(0, 8)].reduce((t, c) => t * 64 + CHARS.indexOf(c), 0);
+$("clean").onclick = async () => {
+  $("clean").disabled = true;
+  $("cleaned").textContent = "جاري الحذف...";
+  try {
+    const rooms = (await get(ref(db, "rooms"))).val() || {};
+    const reported = (await get(ref(db, "reports"))).val() || {};
+    const old = Object.keys(rooms).filter(id => !reported[id] && Date.now() - madeAt(id) > 24 * 60 * 60 * 1000);
+    if (!old.length) $("cleaned").textContent = "ماكو محادثات قديمة 👌";
+    else if (confirm("تحذف " + old.length + " محادثة نهائياً؟")) {
+      for (const id of old) await set(ref(db, "rooms/" + id), null);
+      $("cleaned").textContent = "✅ انحذفت " + old.length;
+    } else $("cleaned").textContent = "";
+  } catch (e) { $("cleaned").textContent = "ما صار، تأكد من القواعد"; }
+  $("clean").disabled = false;
+};
 
 try {
   const app = initializeApp(firebaseConfig), auth = getAuth(app);

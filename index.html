@@ -87,12 +87,27 @@
   .who { display: flex; gap: 8px; width: 100%; max-width: 320px; }
   select { font: inherit; font-size: 18px; border-radius: 12px; border: 1px solid var(--line); background: var(--deep); color: var(--text); padding: 0 8px; }
   a { color: var(--accent); }
-  .games { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-  .games button { padding: 8px; }
+  .games { display: grid; gap: 6px; }
+
   #reasons { position: fixed; inset: 0; z-index: 9; background: #000a; display: flex; align-items: center; justify-content: center; padding: 24px; }
   #reasons div { width: 100%; max-width: 340px; background: var(--card); border-radius: 18px; padding: 18px; display: flex; flex-direction: column; gap: 8px; text-align: center; }
   #timebox { background: var(--card); border: 1px solid var(--accent); border-radius: 14px; padding: 10px; text-align: center; display: flex; flex-direction: column; gap: 8px; }
   #clock { font-size: 13px; color: var(--muted); text-align: center; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; max-width: 340px; }
+  .chips button { padding: 5px 12px; font-size: 14px; border-radius: 20px; }
+  .chips button.on { background: var(--main); color: var(--ink); }
+  .msg.sticker { font-size: 56px; background: transparent; padding: 0 6px; line-height: 1.3; }
+  .msg .q { display: block; font-size: 12px; opacity: .75; border-inline-start: 3px solid currentColor; padding-inline-start: 6px; margin-bottom: 3px; }
+  #stickers { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+  #stickers button { padding: 4px 0; font-size: 26px; }
+  #replybar { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); background: var(--card); border-radius: 10px; padding: 6px 10px; }
+  #replybar button { padding: 2px 10px; }
+  #revealbox { background: var(--card); border: 1px solid var(--accent); border-radius: 14px; padding: 10px; text-align: center; display: flex; flex-direction: column; gap: 8px; }
+  .account { user-select: text; -webkit-user-select: text; font-weight: 700; color: var(--accent); }
+  .games { grid-template-columns: repeat(3, 1fr); }
+  .games button { font-size: 13px; padding: 7px 4px; }
+  .games button:last-child { grid-column: span 2; }
+  #game input { width: 100%; }
 </style>
 </head>
 <body>
@@ -139,6 +154,8 @@
       <input id="nick" maxlength="20" placeholder="اسم مستعار (اختياري)" autocomplete="off">
       <select id="emoji" aria-label="رمز اختياري"><option value="">➖</option><option>🌙</option><option>🦊</option><option>☕</option><option>🐈‍⬛</option><option>🌷</option><option>🦆</option><option>⭐</option><option>🎭</option></select>
     </div>
+    <div class="sub">اهتماماتك (اختياري)</div>
+    <div class="chips" id="chips"></div>
     <button id="start" disabled>ابدأ</button>
     <button id="share" class="gray" type="button">شارك الموقع 🔗</button>
     <div class="row"><button type="button" class="gray themebtn">🎨 الثيم</button><button type="button" class="gray fontbtn">🔠 الخط</button></div>
@@ -155,13 +172,18 @@
     <div id="typing" class="hint" hidden>الطرف الثاني يكتب...</div>
     <div id="game" hidden></div>
     <div id="timebox" hidden><b id="timetext"></b><button id="more" type="button">نكمل 🤝</button></div>
+    <div id="revealbox" hidden></div>
+    <div id="stickers" hidden></div>
     <div class="games">
       <button id="ice" class="gray" type="button">🎲 سؤال</button>
       <button id="playwyr" class="gray" type="button">🤔 لو خيروك</button>
       <button id="playxo" class="gray" type="button">❌⭕ اكس او</button>
       <button id="playrps" class="gray" type="button">✊ حجرة ورقة</button>
+      <button id="playword" class="gray" type="button">🔤 خمّن الكلمة</button>
     </div>
+    <div id="replybar" hidden><span id="replytext"></span><button id="noreply" class="gray" type="button">✖</button></div>
     <form class="row" id="form">
+      <button id="sticker" class="gray" type="button" aria-label="ملصقات" disabled>😺</button>
       <input id="text" maxlength="500" placeholder="اكتب رسالتك" autocomplete="off" disabled>
       <button id="send" disabled>إرسال</button>
     </form>
@@ -220,6 +242,11 @@ const MYSTERY_SECONDS = 300; // مؤقت الغموض: 5 دقايق
 const REACTIONS = ["❤️", "😂", "😮", "👍"];
 const WYR = [["تسافر للماضي", "تسافر للمستقبل"], ["تقرا أفكار الناس", "تختفي متى ما تريد"], ["تعيش بالبحر", "تعيش بالجبل"], ["شتا طول السنة", "صيف طول السنة"], ["فلوس هواية ووقت قليل", "وقت هواية وفلوس قليلة"], ["بدون موبايل شهر", "بدون أكلتك المفضلة سنة"], ["تعرف كل اللغات", "تعزف كل الآلات"], ["سهر للفجر", "گعدة من الفجر"]];
 let live = false, clockTimer = null, reacts = {};
+const STICKERS = ["👋", "😂", "🥹", "😎", "🙄", "😴", "🤝", "💔", "🔥", "🫣", "😺", "🌹"];
+const TOPICS = ["أفلام 🎬", "ألعاب 🎮", "رياضة ⚽", "موسيقى 🎵", "كتب 📚", "أكل 🍔"];
+let replyTo = "";
+let mineTopics = [];
+try { mineTopics = (JSON.parse(localStorage.getItem("topics")) || []).filter(t => TOPICS.includes(t)); } catch (e) {}
 const ONLINE_MIN = 50; // العدد الحقيقي يظهر للزوار من هذا الرقم وفوگ
 
 const status = t => $("status").textContent = $("homestatus").textContent = t;
@@ -267,6 +294,60 @@ const applySize = () => document.documentElement.style.setProperty("--fs", SIZES
 applySize();
 document.querySelectorAll(".fontbtn").forEach(b => b.onclick = () => { size = (size + 1) % SIZES.length; keep("fs", SIZES[size]); applySize(); });
 
+TOPICS.forEach(t => {
+  const b = document.createElement("button");
+  b.type = "button"; b.textContent = t;
+  b.className = "gray" + (mineTopics.includes(t) ? " on" : "");
+  b.onclick = () => {
+    mineTopics = mineTopics.includes(t) ? mineTopics.filter(x => x !== t) : [...mineTopics, t];
+    b.classList.toggle("on");
+    keep("topics", JSON.stringify(mineTopics));
+  };
+  $("chips").append(b);
+});
+
+function setReply(text) {
+  replyTo = String(text || "").slice(0, 60);
+  $("replybar").hidden = !replyTo;
+  $("replytext").textContent = replyTo ? "↩️ ترد على: " + replyTo : "";
+}
+
+const locks = ["text", "send", "sticker", "ice", "playwyr", "playxo", "playrps", "playword"];
+
+// كشف الحسابات: ما تشوف حساب الغريب إلا إذا انت هم دزيت حسابك (القواعد تفرض هذا)
+function offerReveal(id) {
+  const box = $("revealbox"), mine = session;
+  const input = document.createElement("input");
+  input.maxLength = 40; input.placeholder = "حسابك (انستا، تليكرام...)";
+  const title = el("b", "تريدون تتعارفون؟ 🔓");
+  const note = el("div", "ما يطلع حسابك إلا إذا الغريب هم دز حسابه");
+  note.className = "hint";
+  const bar = el("div"); bar.className = "row";
+  bar.style.justifyContent = "center";
+  const skip = el("button", "لا، خليني لغز 🎭", () => box.hidden = true);
+  skip.className = "gray";
+  bar.append(el("button", "بادل الحسابات", async () => {
+    const value = input.value.trim();
+    if (!value) return input.focus();
+    if (linkPattern.test(value)) return hint("🚫 الروابط ممنوعة، اكتب اسم الحساب بس");
+    try { await set(ref(db, `rooms/${id}/reveal/${me}`), value); } catch (e) { return hint("⚠️ ما صار، القواعد الجديدة مو منشورة"); }
+    if (mine !== session) return;
+    box.replaceChildren(el("div", "ننتظر الغريب..."));
+    subs.push(onValue(ref(db, `rooms/${id}/reveal/${partnerId}`), snap => {
+      const other = snap.val();
+      if (!other) return;
+      box.hidden = true;
+      hint("🔓 حساب الغريب:");
+      const line = el("div", String(other).slice(0, 40));
+      line.className = "hint account";
+      $("chat").append(line);
+      $("chat").scrollTop = $("chat").scrollHeight;
+    }, () => {}));
+  }), skip);
+  box.replaceChildren(title, input, note, bar);
+  box.hidden = false;
+}
+
 function stopClock() {
   clearInterval(clockTimer);
   $("clock").hidden = $("timebox").hidden = true;
@@ -275,14 +356,14 @@ function stopClock() {
 function startClock(id) {
   const end = Date.now() + MYSTERY_SECONDS * 1000;
   let votes = {}, done = false, expired = false;
-  const lock = on => { $("text").disabled = $("send").disabled = $("ice").disabled = $("playwyr").disabled = $("playxo").disabled = $("playrps").disabled = on; };
+  const lock = on => { locks.forEach(x => $(x).disabled = on); if (on) $("stickers").hidden = true; };
   const paint = () => {
     if (done || !live) return;
     const left = Math.max(0, Math.ceil((end - Date.now()) / 1000));
     const mineYes = votes[me] === true, theirs = votes[partnerId] === true;
     if (mineYes && theirs) {
       done = true; stopClock(); if (expired) lock(false);
-      hint("🔓 الاثنين وافقوا، كملوا براحتكم"); return;
+      hint("🔓 الاثنين وافقوا، كملوا براحتكم"); offerReveal(id); return;
     }
     $("clock").hidden = left === 0;
     $("clock").textContent = `⏳ ${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`;
@@ -308,6 +389,11 @@ function showPartner(p) {
   if (linkPattern.test(name)) name = "";
   const emoji = [...$("emoji").options].some(o => o.value === p.emoji) ? p.emoji : "";
   status(`متصل ويا ${name || "شخص غريب"} ${emoji}. سلّم عليه 👋`);
+  const common = String(p.int || "").split(",").filter(t => mineTopics.includes(t));
+  if (common.length && !$("chat").querySelector(".common")) {
+    hint("✨ اهتمامكم المشترك: " + common.join("، "));
+    $("chat").lastChild.classList.add("common");
+  }
 }
 
 function paintReacts() {
@@ -338,6 +424,10 @@ function pickReaction(div) {
     };
     row.append(b);
   });
+  const back = document.createElement("button");
+  back.type = "button"; back.textContent = "↩️";
+  back.onclick = () => { row.remove(); setReply(div.dataset.text); $("text").focus(); };
+  row.append(back);
   div.after(row);
 }
 
@@ -351,11 +441,12 @@ function radar(on) {
 }
 
 function controls(chatting, active) {
-  $("playxo").disabled = $("playrps").disabled = $("playwyr").disabled = !chatting;
+  locks.forEach(x => $(x).disabled = !chatting);
+  if (!chatting) { $("stickers").hidden = $("revealbox").hidden = true; setReply(""); }
   live = chatting;
   if (!chatting) stopClock();
   if (!chatting) { $("typing").hidden = true; $("game").hidden = true; }
-  $("text").disabled = $("send").disabled = $("report").disabled = $("ice").disabled = !chatting;
+  $("report").disabled = !chatting;
   $("stop").disabled = !active;
   $("next").disabled = false;
   $("start").disabled = false;
@@ -370,6 +461,8 @@ async function leave() {
   stopClock();
   clockTimer = null;
   reacts = {};
+  setReply("");
+  $("revealbox").hidden = $("stickers").hidden = true;
   live = false;
   const oldRoom = room, wasWaiting = waiting;
   room = null;
@@ -394,18 +487,21 @@ async function start() {
   radar(true);
   controls(false, true);
   $("next").disabled = $("stop").disabled = true;
-  await search(session);
+  await search(session, 0);
 }
 
-async function search(mine) {
+async function search(mine, tries) {
   const newRoom = push(ref(db, "rooms")).key;
   const mineBlocked = blocked();
   let partner = null, result;
   try {
     result = await runTransaction(ref(db, "waiting"), w => {
       partner = null;
-      if (!w || w.uid === me) return { uid: me, room: newRoom, no: mineBlocked.join(",") };
+      if (!w || w.uid === me) return { uid: me, room: newRoom, no: mineBlocked.join(","), int: mineTopics.join(",") };
       if (mineBlocked.includes(w.uid) || String(w.no || "").includes(me)) return; // محظور: ننتظر
+      // نحاول نطابق الاهتمامات حوالي 9 ثواني، وبعدها أي شخص
+      const theirs = String(w.int || "").split(",").filter(Boolean);
+      if (tries < 3 && mineTopics.length && theirs.length && !theirs.some(t => mineTopics.includes(t))) return;
       partner = w;
       return null;
     });
@@ -423,7 +519,7 @@ async function search(mine) {
   if (!result.committed) {
     waiting = true;
     $("next").textContent = "إلغاء البحث";
-    setTimeout(() => { if (mine === session) search(mine); }, 3000);
+    setTimeout(() => { if (mine === session) search(mine, tries + 1); }, 3000);
     return;
   }
   if (!partner) $("next").textContent = "إلغاء البحث";
@@ -471,6 +567,38 @@ function el(tag, text, onclick) {
   return e;
 }
 
+// توحيد الحروف حتى ما تفرق الهمزة والتاء المربوطة
+const norm = w => String(w).trim().toLowerCase().replace(/[\u064B-\u0652\u0640]/g, "").replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").replace(/^ال/, "");
+
+function wordForm(fields, label, onsend) {
+  const form = document.createElement("form");
+  form.style.cssText = "display:flex;flex-direction:column;gap:6px;width:100%";
+  const inputs = fields.map(([placeholder, max]) => {
+    const i = document.createElement("input");
+    i.placeholder = placeholder; i.maxLength = max; i.autocomplete = "off";
+    form.append(i);
+    return i;
+  });
+  form.append(el("button", label));
+  form.onsubmit = e => {
+    e.preventDefault();
+    const values = inputs.map(i => i.value.trim());
+    if (!values[0]) return;
+    if (values.some(v => linkPattern.test(v))) return hint("🚫 الروابط ممنوعة");
+    onsend(values);
+  };
+  return form;
+}
+
+function askWord() {
+  const box = $("game");
+  const cancel = el("button", "رجوع", () => renderGame(game));
+  cancel.className = "gray";
+  box.replaceChildren(el("b", "اكتب كلمة سرية والغريب يحزرها"),
+    wordForm([["الكلمة السرية", 15], ["تلميح، مثلاً: حيوان", 30]], "ابدي", ([w, h]) => saveGame({ type: "word", by: me, w, h, n: 0, g: "" })), cancel);
+  box.hidden = false;
+}
+
 function renderGame(g) {
   game = g;
   const box = $("game");
@@ -506,6 +634,19 @@ function renderGame(g) {
       if (!mine) for (const k in HANDS) bar.append(el("button", HANDS[k], () => set(ref(db, `rooms/${room}/game/c/${me}`), k).catch(needRules)));
     }
   }
+  if (g.type === "word") {
+    const word = String(g.w || ""), mine = g.by === me, last = String(g.g || "");
+    const won = last && norm(last) === norm(word), over = won || g.gave === true;
+    box.append(el("b", won ? (mine ? "🎯 الغريب حزرها!" : "🎉 حزرتها!") : over ? "🏳️ انتهت" : mine ? "الغريب يحاول يحزر..." : "احزر الكلمة 🔤"));
+    box.append(el("div", (g.h ? "تلميح: " + g.h + "  |  " : "") + [...word].filter(c => c !== " ").length + " حروف"));
+    if (over || mine) box.append(el("div", "الكلمة: " + word));
+    if (last && !won) box.append(el("div", "آخر محاولة: " + last + " ❌ (" + g.n + ")"));
+    if (!over && !mine) {
+      box.append(wordForm([["تخمينك", 15]], "خمّن", ([guess]) => saveGame({ ...game, g: guess, n: (game.n || 0) + 1 })));
+      bar.append(el("button", "استسلمت 🏳️", () => saveGame({ ...game, gave: true })));
+    }
+    if (over) bar.append(el("button", "كلمة جديدة 🔄", askWord));
+  }
   if (g.type === "wyr") {
     const q = WYR[g.q] || WYR[0], mine = g.c && g.c[me], theirs = g.c && g.c[partnerId];
     box.append(el("b", "لو خيروك 🤔"));
@@ -537,14 +678,17 @@ async function connect(id, mine) {
     div.className = "msg" + (m.from === me ? " me" : "");
     div.textContent = m.text;
     div.dataset.key = snap.key;
+    div.dataset.text = m.text;
+    if (STICKERS.includes(m.text)) div.classList.add("sticker");
+    if (m.re) { const q = el("span", String(m.re).slice(0, 60)); q.className = "q"; div.prepend(q); }
     div.onclick = () => pickReaction(div);
     $("chat").append(div);
     paintReacts();
     $("chat").scrollTop = $("chat").scrollHeight;
-    if (m.from !== me) beep();
+    if (m.from !== me) { beep(); if (!muted) navigator.vibrate?.(80); }
   }));
   clockTimer = null;
-  set(ref(db, `rooms/${id}/profile/${me}`), { name: $("nick").value.trim().slice(0, 20), emoji: $("emoji").value }).catch(() => {});
+  set(ref(db, `rooms/${id}/profile/${me}`), { name: $("nick").value.trim().slice(0, 20), emoji: $("emoji").value, int: mineTopics.join(",") }).catch(() => {});
   subs.push(onValue(ref(db, `rooms/${id}/profile/${partnerId}`), snap => showPartner(snap.val()), () => {}));
   subs.push(onValue(ref(db, `rooms/${id}/react`), snap => { reacts = snap.val() || {}; paintReacts(); }, () => {}));
   startClock(id);
@@ -559,13 +703,19 @@ async function connect(id, mine) {
   }));
 }
 
+function send(text) {
+  const msg = { from: me, text };
+  if (replyTo && !linkPattern.test(replyTo)) msg.re = replyTo;
+  push(ref(db, `rooms/${room}/messages`), msg).catch?.(() => hint("⚠️ ما انرسلت"));
+  setReply("");
+}
 $("form").onsubmit = e => {
   e.preventDefault();
   const text = $("text").value.trim();
   if (!text || !room) return;
   if (linkPattern.test(text)) { hint("🚫 الروابط ممنوعة"); return; }
   setTyping(false);
-  push(ref(db, `rooms/${room}/messages`), { from: me, text }).catch?.(() => hint("⚠️ ما انرسلت"));
+  send(text);
   $("text").value = "";
 };
 let agreed = false;
@@ -600,6 +750,14 @@ $("text").oninput = () => setTyping($("text").value !== "");
 $("playxo").onclick = () => room && newXO();
 $("playrps").onclick = () => room && newRPS();
 $("playwyr").onclick = () => room && newWYR();
+$("playword").onclick = () => room && askWord();
+$("noreply").onclick = () => setReply("");
+$("sticker").onclick = () => $("stickers").hidden = !$("stickers").hidden;
+STICKERS.forEach(x => {
+  const b = el("button", x, () => { $("stickers").hidden = true; if (room && live) send(x); });
+  b.className = "gray";
+  $("stickers").append(b);
+});
 $("ice").onclick = () => {
   if (!room) return;
   const q = "🎲 " + questions[Math.floor(Math.random() * questions.length)];
