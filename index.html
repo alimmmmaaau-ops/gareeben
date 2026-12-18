@@ -89,8 +89,11 @@
   a { color: var(--accent); }
   .games { display: grid; gap: 6px; }
 
-  #reasons { position: fixed; inset: 0; z-index: 9; background: #000a; display: flex; align-items: center; justify-content: center; padding: 24px; }
-  #reasons div { width: 100%; max-width: 340px; background: var(--card); border-radius: 18px; padding: 18px; display: flex; flex-direction: column; gap: 8px; text-align: center; }
+  #reasons, #bottle { position: fixed; inset: 0; z-index: 9; background: #000a; display: flex; align-items: center; justify-content: center; padding: 24px; }
+  #bottle > div { max-height: 88dvh; overflow-y: auto; }
+  #bottle input { width: 100%; }
+  #bottle .box { background: var(--deep); border-radius: 12px; padding: 10px; text-align: start; overflow-wrap: anywhere; }
+  #reasons div, #bottle > div { width: 100%; max-width: 340px; background: var(--card); border-radius: 18px; padding: 18px; display: flex; flex-direction: column; gap: 8px; text-align: center; }
   #timebox { background: var(--card); border: 1px solid var(--accent); border-radius: 14px; padding: 10px; text-align: center; display: flex; flex-direction: column; gap: 8px; }
   #clock { font-size: 13px; color: var(--muted); text-align: center; }
   .chips { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; max-width: 340px; }
@@ -133,6 +136,15 @@
   #styles button { padding: 6px 0; font-size: 13px; }
   #styles button.on { outline: 2px solid var(--accent); }
   #form button.gray { padding: 8px 10px; font-size: 20px; }
+  #groupview { flex: 1; display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+  #gchat { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 12px; }
+  .msg .gl { display: block; font-size: 11px; opacity: .7; margin-bottom: 2px; }
+  #drawbox { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 10px; display: flex; flex-direction: column; gap: 8px; align-items: center; }
+  #canvas { width: 100%; max-width: 210px; aspect-ratio: 1; background: #fff; border-radius: 12px; touch-action: none; }
+  #colors button { width: 30px; height: 30px; padding: 0; border-radius: 50%; border: 2px solid var(--line); }
+  #colors button.on { border-color: var(--accent); outline: 2px solid var(--accent); }
+  #hourbox { background: var(--card); border-radius: 12px; padding: 6px 12px; }
+  .games button:last-child { grid-column: span 2; }
   #streak { font-size: 15px; }
   #qotd { background: var(--card); border-radius: 12px; padding: 8px 12px; }
   #moods button.on, #chips button.on { outline: 2px solid var(--accent); }
@@ -167,6 +179,7 @@
     <input type="file" id="bgfile" accept="image/*" hidden>
   </div>
 </section>
+<section id="bottle" hidden><div></div></section>
 <section id="reasons" hidden>
   <div>
     <b>شنو سبب الإبلاغ؟</b>
@@ -184,6 +197,7 @@
     <h1>صدفة</h1>
     <p class="tagline">خليك لغز 🎭</p>
     <p class="sub">دردشة عشوائية مجهولة ويا شخص ما تعرفه، بدون تسجيل</p>
+    <div id="hourbox" class="sub"></div>
     <div class="who">
       <input id="nick" maxlength="20" placeholder="اسم مستعار (اختياري)" autocomplete="off">
       <select id="emoji" aria-label="رمز اختياري"><option value="">➖</option><option>🌙</option><option>🦊</option><option>☕</option><option>🐈‍⬛</option><option>🌷</option><option>🦆</option><option>⭐</option><option>🎭</option></select>
@@ -195,12 +209,23 @@
     <div id="qotd" class="sub"></div>
     <div id="streak" class="sub"></div>
     <button id="start" disabled>ابدأ</button>
+    <div class="row"><button id="bottlebtn" class="gray" type="button">🍾 رسالة بزجاجة</button><button id="groupbtn" class="gray" type="button">🌌 غرفة الليل</button></div>
     <button id="share" class="gray" type="button">شارك الموقع 🔗</button>
     <div class="row"><button type="button" class="gray themebtn">🎨 الثيم</button><button type="button" class="gray fontbtn">🔠 الخط</button></div>
     <a href="privacy.html">القوانين والخصوصية</a>
     <button id="install" type="button" class="gray" hidden>📲 ثبّت التطبيق</button>
     <div id="online" class="sub" hidden></div>
     <div id="homestatus" class="sub">جاري التحميل...</div>
+  </section>
+  <section id="groupview" hidden>
+    <header><b>🌌 غرفة الليل</b><span><button id="gleave" class="red" type="button">طلعني</button></span></header>
+    <div id="gstatus" class="hint"></div>
+    <div id="gchat"></div>
+    <form class="row" id="gform">
+      <input id="gtext" maxlength="300" placeholder="اكتب للمجموعة" autocomplete="off">
+      <button id="gsend">إرسال</button>
+    </form>
+    <div class="hint">اضغط على رسالة شخص حتى تبلّغ عنه 🚩</div>
   </section>
   <section id="chatview" hidden>
     <header><b>🌙 صدفة</b><span><button type="button" class="gray fontbtn">🔠</button> <button type="button" class="gray themebtn">🎨</button> <button id="up" class="gray" type="button" aria-label="تقييم جيد" disabled>👍</button> <button id="down" class="gray" type="button" aria-label="تقييم سيئ" disabled>👎</button> <button id="mute" class="gray" type="button">🔔</button></span></header>
@@ -209,6 +234,11 @@
     <div id="chat"></div>
     <div id="typing" class="hint" hidden>الطرف الثاني يكتب...</div>
     <div id="game" hidden></div>
+    <div id="drawbox" hidden>
+      <canvas id="canvas" width="600" height="600"></canvas>
+      <div class="row" id="colors"></div>
+      <div class="row"><button id="cleardraw" class="gray" type="button">مسح 🧽</button><button id="closedraw" class="gray" type="button">إغلاق ✖</button></div>
+    </div>
     <div id="timebox" hidden><b id="timetext"></b><button id="more" type="button">نكمل 🤝</button></div>
     <div id="revealbox" hidden></div>
     <div id="imgbox" hidden></div>
@@ -224,6 +254,8 @@
       <button id="playstory" class="gray" type="button">📖 كلمة بكلمة</button>
       <button id="playquiz" class="gray" type="button">🧠 تحدي أسئلة</button>
       <button id="playsame" class="gray" type="button">🤝 نفس الشي؟</button>
+      <button id="playdraw" class="gray" type="button">🎨 رسم</button>
+      <button id="playvanish" class="gray" type="button">🫥 تختفي المحادثة</button>
     </div>
     <div id="replybar" hidden><span id="replytext"></span><button id="noreply" class="gray" type="button">✖</button></div>
     <form class="row" id="form">
@@ -304,7 +336,7 @@
   document.addEventListener("contextmenu", e => { if (!e.target.closest("input, textarea")) e.preventDefault(); });
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
 import { getAuth, setPersistence, browserLocalPersistence, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
-import { getDatabase, ref, push, set, get, onValue, onChildAdded, onChildChanged, onDisconnect, runTransaction } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+import { getDatabase, ref, push, set, get, query, limitToLast, onValue, onChildAdded, onChildChanged, onDisconnect, runTransaction } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
 
 // ===== الصق إعدادات مشروعك من Firebase هنا =====
 const firebaseConfig = {
@@ -317,12 +349,14 @@ const firebaseConfig = {
 // ===============================================
 
 const $ = id => document.getElementById(id);
+const cv = $("canvas"), cx = cv.getContext("2d");
 let db, me, partnerId = null, room = null, waiting = false, session = 0, subs = [];
 let banned = false, typingOn = false, game = null;
 const MYSTERY_SECONDS = 300; // مؤقت الغموض: 5 دقايق
 const REACTIONS = ["❤️", "😂", "😮", "👍"];
 const WYR = [["تسافر للماضي", "تسافر للمستقبل"], ["تقرا أفكار الناس", "تختفي متى ما تريد"], ["تعيش بالبحر", "تعيش بالجبل"], ["شتا طول السنة", "صيف طول السنة"], ["فلوس هواية ووقت قليل", "وقت هواية وفلوس قليلة"], ["بدون موبايل شهر", "بدون أكلتك المفضلة سنة"], ["تعرف كل اللغات", "تعزف كل الآلات"], ["سهر للفجر", "گعدة من الفجر"]];
 let live = false, clockTimer = null, reacts = {}, awayTimer = null, partnerProfile = null;
+let vanishMine = false, vanishTheirs = false, vanishOn = false, grp = null, gMuted = new Set();
 let imgMine = false, imgTheirs = false, imgOn = false, sentImgs = 0;
 const STICKERS = ["👋", "😂", "🥹", "😎", "🙄", "😴", "🤝", "💔", "🔥", "🫣", "😺", "🌹"];
 const TOPICS = ["أفلام 🎬", "ألعاب 🎮", "رياضة ⚽", "موسيقى 🎵", "كتب 📚", "أكل 🍔"];
@@ -338,7 +372,7 @@ try { mineTopics = (JSON.parse(localStorage.getItem("topics")) || []).filter(t =
 const ONLINE_MIN = 50; // العدد الحقيقي يظهر للزوار من هذا الرقم وفوگ
 
 const status = t => $("status").textContent = $("homestatus").textContent = t;
-const show = chatting => { $("home").hidden = chatting; $("chatview").hidden = !chatting; };
+const show = chatting => { $("home").hidden = chatting; $("chatview").hidden = !chatting; $("groupview").hidden = true; };
 const hint = t => { const d = document.createElement("div"); d.className = "hint"; d.textContent = t; $("chat").append(d); $("chat").scrollTop = $("chat").scrollHeight; };
 
 // الروابط ممنوعة، الأرقام والحسابات مسموحة
@@ -449,7 +483,7 @@ function setReply(text) {
   $("replytext").textContent = replyTo ? "↩️ ترد على: " + replyTo : "";
 }
 
-const locks = ["text", "send", "sticker", "ice", "playwyr", "playxo", "playrps", "playword", "playtol", "playstory", "playquiz", "playsame", "style", "photo"];
+const locks = ["text", "send", "sticker", "ice", "playwyr", "playxo", "playrps", "playword", "playtol", "playstory", "playquiz", "playsame", "playdraw", "playvanish", "style", "photo"];
 
 // كشف الحسابات: ما تشوف حساب الغريب إلا إذا انت هم دزيت حسابك (القواعد تفرض هذا)
 function offerReveal(id) {
@@ -617,13 +651,20 @@ async function leave() {
   setReply("");
   $("revealbox").hidden = $("imgbox").hidden = $("stickers").hidden = $("styles").hidden = true;
   live = false;
-  const oldRoom = room, wasWaiting = waiting;
+  const oldRoom = room, wasWaiting = waiting, wipe = vanishMine && vanishTheirs;
+  vanishMine = vanishTheirs = vanishOn = false;
+  $("drawbox").hidden = true; cx.clearRect(0, 0, cv.width, cv.height);
+  $("playvanish").textContent = "🫥 تختفي المحادثة";
   room = null;
   waiting = false;
   if (wasWaiting) {
     await onDisconnect(ref(db, "waiting")).cancel();
     await runTransaction(ref(db, "waiting"), w => (w && w.uid === me) ? null : w);
   } else if (oldRoom) {
+    if (wipe) { // محادثة تختفي: ننحذف الرسائل والرسم (القواعد تمنع الحذف إذا فيه بلاغ)
+      await set(ref(db, `rooms/${oldRoom}/messages`), null).catch(() => {});
+      await set(ref(db, `rooms/${oldRoom}/draw`), null).catch(() => {});
+    }
     await set(ref(db, `rooms/${oldRoom}/left`), true);
   }
 }
@@ -654,10 +695,10 @@ async function search(mine, tries) {
       if (mineBlocked.includes(w.uid) || String(w.no || "").includes(me)) return; // محظور: ننتظر
       // الغرفة: نفضّل نفس النوع حوالي 9 ثواني
       const theirMood = MOODS.find(m => m === w.mood) || "";
-      if (tries < 3 && mood && theirMood && mood !== theirMood) return;
+      if (!isHour() && tries < 3 && mood && theirMood && mood !== theirMood) return;
       // نحاول نطابق الاهتمامات حوالي 9 ثواني، وبعدها أي شخص
       const theirs = String(w.int || "").split(",").filter(Boolean);
-      if (tries < 3 && mineTopics.length && theirs.length && !theirs.some(t => mineTopics.includes(t))) return;
+      if (!isHour() && tries < 3 && mineTopics.length && theirs.length && !theirs.some(t => mineTopics.includes(t))) return;
       partner = w;
       return null;
     });
@@ -897,6 +938,69 @@ function renderGame(g) {
   box.append(bar);
 }
 
+// ---- الرسم المشترك ----
+const COLORS = ["#111111", "#ef4444", "#f59e0b", "#22c55e", "#3b82f6", "#a855f7", "#ffffff"];
+let pen = COLORS[0];
+function drawStroke(c, p) {
+  if (!/^#[0-9a-f]{6}$/i.test(String(c))) return;
+  const pts = String(p).split(";").map(t => t.split(",").map(Number)).filter(a => a.length === 2 && a.every(Number.isFinite));
+  if (!pts.length) return;
+  cx.strokeStyle = c; cx.lineWidth = 7; cx.lineCap = cx.lineJoin = "round";
+  cx.beginPath();
+  pts.forEach(([x, y], i) => i ? cx.lineTo(x * cv.width / 1000, y * cv.height / 1000) : cx.moveTo(x * cv.width / 1000, y * cv.height / 1000));
+  if (pts.length === 1) cx.lineTo(pts[0][0] * cv.width / 1000 + 0.1, pts[0][1] * cv.height / 1000);
+  cx.stroke();
+}
+COLORS.forEach(c => {
+  const b = document.createElement("button");
+  b.type = "button"; b.style.background = c; b.className = c === pen ? "on" : "";
+  b.onclick = () => { pen = c; [...$("colors").children].forEach(x => x.classList.toggle("on", x === b)); };
+  $("colors").append(b);
+});
+(() => {
+  let cur = null;
+  const pos = e => { const r = cv.getBoundingClientRect(); return [Math.round((e.clientX - r.left) / r.width * 1000), Math.round((e.clientY - r.top) / r.height * 1000)]; };
+  cv.onpointerdown = e => { if (!live) return; cv.setPointerCapture(e.pointerId); cur = [pos(e)]; drawStroke(pen, cur.map(a => a.join(",")).join(";")); };
+  cv.onpointermove = e => {
+    if (!cur) return;
+    const p = pos(e), l = cur[cur.length - 1];
+    if (Math.hypot(p[0] - l[0], p[1] - l[1]) < 6) return;
+    cur.push(p);
+    drawStroke(pen, [l, p].map(a => a.join(",")).join(";"));
+  };
+  const end = () => {
+    if (!cur) return;
+    const pts = cur; cur = null;
+    for (let i = 0; i < pts.length; i += 150) {
+      const part = pts.slice(Math.max(0, i - 1), i + 150).map(a => a.join(",")).join(";");
+      push(ref(db, `rooms/${room}/draw`), { c: pen, p: part }).catch?.(() => hint("⚠️ الرسم يحتاج قواعد Firebase الجديدة"));
+    }
+  };
+  cv.onpointerup = cv.onpointercancel = end;
+})();
+$("playdraw").onclick = () => { if (room) $("drawbox").hidden = !$("drawbox").hidden; };
+$("closedraw").onclick = () => $("drawbox").hidden = true;
+$("cleardraw").onclick = () => room && set(ref(db, `rooms/${room}/draw`), null).catch(() => hint("⚠️ ما گدرنا نمسح (يمكن المحادثة مبلّغ عنها)"));
+$("playvanish").onclick = () => {
+  if (!room || !live) return;
+  if (vanishMine) return hint(vanishTheirs ? "🫥 مفعّل بالفعل" : "ننتظر موافقة الغريب");
+  set(ref(db, `rooms/${room}/vanish/${me}`), partnerId).then(() => hint("🫥 طلبت محادثة تختفي، ننتظر موافقة الغريب")).catch(() => hint("⚠️ يحتاج قواعد Firebase الجديدة"));
+};
+
+// ---- ساعة صدفة: كل ليلة 10 مساءً بتوقيت بغداد ----
+const HOUR_UTC = 19;
+function isHour() { return (Date.now() - HOUR_UTC * 36e5) % 864e5 < 36e5; }
+function paintHour() {
+  if ($("home").hidden) return;
+  const t = Date.now(), day = Math.floor(t / 864e5) * 864e5;
+  let start = day + HOUR_UTC * 36e5;
+  if (t >= start + 36e5) start += 864e5;
+  if (t >= start && t < start + 36e5) { $("hourbox").textContent = "🔥 ساعة صدفة شغالة هسه! الكل يدخل ويدور على غريب"; return; }
+  const left = Math.max(0, Math.floor((start - t) / 1000)), h = Math.floor(left / 3600), m = Math.floor(left % 3600 / 60), sc = left % 60;
+  $("hourbox").textContent = `⏰ ساعة صدفة (10 مساءً) بعد ${h}:${String(m).padStart(2, "0")}:${String(sc).padStart(2, "0")}`;
+}
+paintHour(); setInterval(paintHour, 1000);
+
 const validStyle = k => STYLES.some(x => x[0] === k && k);
 const keepActive = id => keep("active_" + me, JSON.stringify({ id, p: partnerId, at: Date.now() }));
 
@@ -987,6 +1091,19 @@ async function connect(id, mine) {
     imgMine = !!v[me]; imgTheirs = !!v[partnerId];
     paintImg();
   }, () => {}));
+  subs.push(onValue(ref(db, `rooms/${id}/vanish`), snap => {
+    const v = snap.val() || {};
+    vanishMine = !!v[me]; vanishTheirs = !!v[partnerId];
+    $("playvanish").textContent = vanishMine && vanishTheirs ? "🫥 مفعّل ✅" : vanishMine ? "🫥 ننتظر الغريب" : "🫥 تختفي المحادثة";
+    if (vanishMine && vanishTheirs && !vanishOn) { vanishOn = true; hint("🫥 المحادثة راح تنحذف لما تنتهي (إلا إذا انبلّغ عنها)"); }
+  }, () => {}));
+  subs.push(onValue(ref(db, `rooms/${id}/draw`), snap => {
+    const all = snap.val();
+    cx.clearRect(0, 0, cv.width, cv.height);
+    if (!all) return;
+    Object.keys(all).sort().forEach(k => drawStroke(all[k].c, all[k].p));
+    if ($("drawbox").hidden && live) $("drawbox").hidden = false;
+  }, () => {}));
   clockTimer = null;
   set(ref(db, `rooms/${id}/profile/${me}`), { name: $("nick").value.trim().slice(0, 20), emoji: $("emoji").value, int: mineTopics.join(","), mood }).catch(() => {});
   subs.push(onValue(ref(db, `rooms/${id}/profile/${partnerId}`), snap => showPartner(snap.val()), () => {}));
@@ -1021,17 +1138,178 @@ $("form").onsubmit = e => {
   send(text);
   $("text").value = "";
 };
-let agreed = false;
+let agreed = false, afterAgree = null;
 function unlockSound() {
   try { audio ||= new AudioContext(); audio.resume(); } catch (e) {}
 }
+
+// ---- رسالة بزجاجة 🍾 ----
+const gotNow = () => Date.now();
+const todayKey = () => new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10);
+const listGet = k => { try { return JSON.parse(saved(k)) || []; } catch (e) { return []; } };
+function bottleBox(...nodes) { const d = $("bottle").firstElementChild; d.replaceChildren(...nodes); $("bottle").hidden = false; }
+const gray = b => { b.className = "gray"; return b; };
+function bottleHome() {
+  bottleBox(el("b", "🍾 رسالة بزجاجة"),
+    el("div", "اكتب رسالة مجهولة وارميها. شخص عشوائي يلتقطها ويرد عليك. تشتغل حتى إذا ماكو أحد متصل."),
+    el("button", "✍️ ارمي زجاجة", bottleThrow), el("button", "🎣 التقط زجاجة", bottleCatch),
+    gray(el("button", "📬 ردودي", bottleReplies)), gray(el("button", "إغلاق", () => $("bottle").hidden = true)));
+}
+function bottleThrow() {
+  const input = document.createElement("input");
+  input.maxLength = 300; input.placeholder = "اكتب رسالتك المجهولة...";
+  const note = el("div", "");
+  note.className = "hint";
+  bottleBox(el("b", "✍️ رسالتك"), input, note,
+    el("button", "ارمِها 🍾", async () => {
+      const text = input.value.trim();
+      if (!text) return input.focus();
+      if (linkPattern.test(text)) return note.textContent = "🚫 الروابط ممنوعة";
+      let c = {}; try { c = JSON.parse(saved("bcount")) || {}; } catch (e) {}
+      const n = c.d === todayKey() ? c.n : 0;
+      if (n >= 3) return note.textContent = "وصلت الحد اليومي (3 زجاجات). ارجع باجر 🌙";
+      try {
+        await set(ref(db, "bottles/pool/" + push(ref(db, "bottles/pool")).key), { from: me, text, at: gotNow() });
+        keep("bcount", JSON.stringify({ d: todayKey(), n: n + 1 }));
+        bottleBox(el("b", "انرمت الزجاجة 🌊"), el("div", "رجّع بعد شوي من '📬 ردودي' تشوف إذا أحد رد."), gray(el("button", "رجوع", bottleHome)));
+      } catch (e) { note.textContent = "⚠️ ما انرسلت. تأكد من قواعد Firebase الجديدة."; }
+    }), gray(el("button", "رجوع", bottleHome)));
+}
+async function bottleCatch() {
+  bottleBox(el("b", "🎣 ندور على زجاجة..."));
+  let list = [];
+  try {
+    const all = (await get(query(ref(db, "bottles/pool"), limitToLast(60)))).val() || {};
+    const seen = listGet("bseen");
+    list = Object.entries(all).filter(([id, v]) => v && !v.taken && v.from !== me && !seen.includes(id)).sort(() => Math.random() - 0.5);
+  } catch (e) { return bottleBox(el("b", "⚠️ ما گدرنا نوصل للزجاجات"), gray(el("button", "رجوع", bottleHome))); }
+  for (const [id, v] of list) {
+    try {
+      const r = await runTransaction(ref(db, `bottles/pool/${id}`), cur => cur === null ? cur : (!cur.taken && cur.from !== me ? { ...cur, taken: me } : undefined));
+      if (!r.committed || !r.snapshot || r.snapshot.val()?.taken !== me) continue;
+      keep("bseen", JSON.stringify([...listGet("bseen"), id].slice(-100)));
+      return bottleRead(id, v);
+    } catch (e) {}
+  }
+  bottleBox(el("b", "ماكو زجاجات هسه 🌊"), el("div", "جرّب بعدين، أو ارمي زجاجتك."), gray(el("button", "رجوع", bottleHome)));
+}
+function bottleReport(id, about, text) {
+  return set(ref(db, `breports/${id}/${me}`), { about, text: String(text).slice(0, 300), why: "other" }).then(() => alert("وصل الإبلاغ")).catch(() => alert("ما گدرنا نبلّغ"));
+}
+function bottleRead(id, v) {
+  const input = document.createElement("input");
+  input.maxLength = 300; input.placeholder = "اكتب ردك...";
+  const note = el("div", ""); note.className = "hint";
+  bottleBox(el("b", "🍾 التقطت زجاجة"), Object.assign(el("div", String(v.text).slice(0, 300)), { className: "box" }), input, note,
+    el("button", "أرسل الرد", async () => {
+      const text = input.value.trim();
+      if (!text) return input.focus();
+      if (linkPattern.test(text)) return note.textContent = "🚫 الروابط ممنوعة";
+      try {
+        await set(ref(db, `bottles/replies/${v.from}/${id}`), { text, orig: String(v.text).slice(0, 300), at: gotNow(), by: me });
+        bottleBox(el("b", "وصل ردك 💌"), el("div", "صاحب الزجاجة راح يشوفه."), el("button", "🎣 زجاجة ثانية", bottleCatch), gray(el("button", "رجوع", bottleHome)));
+      } catch (e) { note.textContent = "⚠️ ما انرسل الرد."; }
+    }),
+    gray(el("button", "🚩 إبلاغ", () => bottleReport(id, v.from, v.text))), gray(el("button", "🎣 زجاجة ثانية", bottleCatch)), gray(el("button", "رجوع", bottleHome)));
+}
+async function bottleReplies() {
+  bottleBox(el("b", "📬 ردودي..."));
+  let all = {};
+  try { all = (await get(ref(db, `bottles/replies/${me}`))).val() || {}; } catch (e) {}
+  const ids = Object.keys(all).sort().reverse();
+  keep("bseenr", JSON.stringify(ids));
+  $("bottlebtn").textContent = "🍾 رسالة بزجاجة";
+  const items = ids.map(id => {
+    const r = all[id], d = el("div"); d.className = "box";
+    d.append(el("small", "رسالتك: " + String(r.orig || "").slice(0, 120)), el("br"), el("b", "الرد: " + String(r.text).slice(0, 300)));
+    const rep = gray(el("button", "🚩", () => bottleReport(id, r.by || "", r.text)));
+    d.append(el("br"), rep);
+    return d;
+  });
+  bottleBox(el("b", "📬 ردودي"), ...(items.length ? items : [el("div", "ماكو ردود بعد.")]), gray(el("button", "رجوع", bottleHome)));
+}
+async function bottleBadge() {
+  try {
+    const all = (await get(ref(db, `bottles/replies/${me}`))).val() || {};
+    const n = Object.keys(all).filter(id => !listGet("bseenr").includes(id)).length;
+    if (n) $("bottlebtn").textContent = `🍾 رسالة بزجاجة (${n} جديد)`;
+  } catch (e) {}
+}
+
+// ---- غرفة الليل الجماعية 🌌 ----
+const ANIMALS = ["🦊", "🐱", "🦉", "🐼", "🦁", "🐯", "🐸", "🦄", "🐧", "🦋"];
+const gLabel = (uid, nicks) => ANIMALS[[...uid].reduce((a, c) => a + c.charCodeAt(0), 0) % ANIMALS.length] + " " + (String(nicks[uid] || "").slice(0, 20) || "غريب");
+async function joinGroup() {
+  if (banned) return;
+  await leave();
+  controls(false, false);
+  $("home").hidden = true; $("chatview").hidden = true; $("groupview").hidden = false;
+  $("gchat").replaceChildren(); gMuted = new Set();
+  $("gstatus").textContent = "ندخلك لغرفة الليل...";
+  try {
+    const fresh = push(ref(db, "groups")).key;
+    const res = await runTransaction(ref(db, "groupopen"), cur => (cur && cur.id && Date.now() - cur.at < 30 * 60e3 && cur.n < 6) ? { id: cur.id, at: cur.at, n: cur.n + 1 } : { id: fresh, at: Date.now(), n: 1 });
+    const g = res.snapshot.val().id, nick = $("nick").value.trim().slice(0, 20);
+    await set(ref(db, `groups/${g}/users/${me}`), nick);
+    onDisconnect(ref(db, `groups/${g}/users/${me}`)).remove().catch(() => {});
+    const offs = []; let nicks = {};
+    offs.push(onValue(ref(db, `groups/${g}/users`), snap => {
+      nicks = snap.val() || {};
+      $("gstatus").textContent = `👥 ${Object.keys(nicks).length} بالغرفة. اكتب بأدب، وممنوع الروابط.`;
+    }, () => {}));
+    offs.push(onChildAdded(ref(db, `groups/${g}/messages`), snap => {
+      const m = snap.val();
+      if (gMuted.has(m.from)) return;
+      const div = document.createElement("div");
+      div.className = "msg" + (m.from === me ? " me" : "");
+      const label = el("span", m.from === me ? "أنت" : gLabel(m.from, nicks)); label.className = "gl";
+      div.append(label, document.createTextNode(String(m.text).slice(0, 300)));
+      if (m.from !== me) div.onclick = () => {
+        if (!confirm("تبلّغ عن هذا الشخص وتخفي رسائله؟")) return;
+        gMuted.add(m.from);
+        set(ref(db, `greports/${g}/${me}`), { about: m.from, text: String(m.text).slice(0, 300) }).catch(() => {});
+        [...$("gchat").children].forEach(x => { if (x.dataset.from === m.from) x.remove(); });
+      };
+      div.dataset.from = m.from;
+      $("gchat").append(div);
+      $("gchat").scrollTop = $("gchat").scrollHeight;
+      if (m.from !== me) { beep(); if (document.hidden) notify(); }
+    }));
+    grp = { id: g, offs };
+  } catch (e) {
+    $("gstatus").textContent = "⚠️ ما گدرنا ندخل. تأكد من قواعد Firebase الجديدة.";
+  }
+}
+async function leaveGroup() {
+  if (grp) {
+    grp.offs.forEach(off => off());
+    await onDisconnect(ref(db, `groups/${grp.id}/users/${me}`)).cancel().catch(() => {});
+    await set(ref(db, `groups/${grp.id}/users/${me}`), null).catch(() => {});
+    grp = null;
+  }
+  $("groupview").hidden = true; $("home").hidden = false;
+  status("");
+}
+$("gform").onsubmit = e => {
+  e.preventDefault();
+  const text = $("gtext").value.trim();
+  if (!text || !grp) return;
+  if (linkPattern.test(text)) { $("gstatus").textContent = "🚫 الروابط ممنوعة"; return; }
+  push(ref(db, `groups/${grp.id}/messages`), { from: me, text, nick: $("nick").value.trim().slice(0, 20) }).catch?.(() => {});
+  $("gtext").value = "";
+};
+$("gleave").onclick = leaveGroup;
+$("bottlebtn").onclick = () => { afterAgree = bottleHome; agreed ? bottleHome() : $("gate").hidden = false; };
+$("groupbtn").onclick = () => { unlockSound(); afterAgree = joinGroup; agreed ? joinGroup() : $("gate").hidden = false; };
+
 $("start").onclick = () => {
+  afterAgree = start;
   unlockSound();
   try { if ("Notification" in window && Notification.permission === "default") Notification.requestPermission(); } catch (e) {}
   if (!agreed) { $("gate").hidden = false; return; }
   start();
 };
-$("agree").onclick = () => { agreed = true; $("gate").hidden = true; unlockSound(); start(); };
+$("agree").onclick = () => { agreed = true; $("gate").hidden = true; unlockSound(); (afterAgree || start)(); };
 $("cancel").onclick = () => $("gate").hidden = true;
 $("next").onclick = async () => {
   if (!waiting) {
@@ -1157,6 +1435,7 @@ try {
       onDisconnect(here).remove().then(() => set(here, true)).catch(() => {});
     });
     resume();
+    bottleBadge();
     onValue(ref(db, "presence"), snap => {
       const n = Object.keys(snap.val() || {}).length;
       $("online").hidden = n < ONLINE_MIN;
