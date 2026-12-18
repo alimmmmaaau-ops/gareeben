@@ -1,11 +1,8 @@
 // ===== مساعد صدفة الذكي (شريك الدردشة الترفيهي) =====
 // يشتغل بس إذا انتظر المستخدم 12 ثانية وماكو أحد متصل، ودائماً يتعرّف على نفسه كروبوت.
-// الكود هنا ما يلمس Firebase أبداً: المحادثة كلها محلية عند المستخدم، والرد يجي من WORKER_URL.
+// الكود هنا ما يلمس Firebase أبداً: المحادثة محلية عند المستخدم، والرد يجي من Pollinations (خدمة ذكاء اصطناعي مجانية بدون مفتاح).
 
-// استبدل هذا برابط Cloudflare Worker مالتك (شوف worker-example.js).
-// طالما فيه كلمة REPLACE، المساعد يشتغل بردود جاهزة بدون ذكاء اصطناعي.
-export const WORKER_URL = "https://REPLACE-WITH-YOUR-WORKER.workers.dev";
-
+export const AI_URL = "https://text.pollinations.ai/";
 export const BOT_NAME = "مساعد صدفة الذكي";
 export const BOT_AFTER_MS = 12000;   // مؤقت البحث قبل ما يطلع المساعد
 const SWITCH_SECONDS = 15;            // وقت الانتقال التلقائي لما يتوفر شخص حقيقي
@@ -27,51 +24,16 @@ export function buildSystemPrompt(topics) {
   ].join("\n");
 }
 
-const CANNED = {
-  hi: ["هلو شلونك", "هلا والله شكو ماكو", "هلو يمعود شخبارك", "هلا بيك خوش وقت"],
-  topic: {
-    "أفلام 🎬": "شنو آخر فلم شفته؟", "ألعاب 🎮": "شتلعب هالأيام؟", "رياضة ⚽": "تتابع الدوري لو لا؟",
-    "موسيقى 🎵": "منو مطربك المفضل؟", "كتب 📚": "شنو آخر كتاب قريته؟", "أكل 🍔": "شنو أحلى أكلة عندك؟",
-  },
-  any: ["خوش", "تمام عادي", "مادري والله", "هههه صدگ", "وبعدين شنو؟", "يمعود حلو", "شنو تحب تسوي بوقت الفراغ؟", "جرب لعبة وياي 🎮", "تلعب اكس او؟", "عندك لعبة تحبها؟"],
-  who: ["آني مساعد ذكاء اصطناعي 🤖 بس خوش أسولف", "روبوت يمعود، بس أحب الدردشة"],
-  limit: ["هسه راح أرتاح شوية، خلينا نلعب 🎮"],
-  win: ["مبروك خوش لعب 👏", "فزت! عاشت ايدك"], lose: ["هههه فزت عليك 😎", "خسرت، عيد لعب"], tie: ["تعادل، عيد؟", "نفس الشي هههه"],
-};
-// ردود جاهزة تفهم الكلمات المفتاحية (للوضع المجاني بدون ذكاء اصطناعي)
-const RULES = [
-  [/^(هلو|هلا|مرحبا|السلام|اهلا|أهلا|هاي|هلاو|صباح|مساء)/, ["هلا بيك، شلونك؟", "هلو يمعود، شخبارك؟", "هلا والله، شكو ماكو؟"]],
-  [/شلونك|شخبارك|شلونج|شخبارج|شونك|شلون الحال|كيفك/, ["تمام الحمدلله، وانت؟", "خوش، وانت شلونك؟", "زين، وانت شخبارك؟"]],
-  [/(منو|مين|شنو)\s*(انت|إنت|أنت)|اسمك|انت\s*(بوت|روبوت|شخص|انسان|إنسان|حقيقي)|بوت|روبوت|ذكاء/, ["آني مساعد ذكاء اصطناعي 🤖 بس أحب السوالف", "روبوت يمعود، بس أسولف وياك لحد ما يجي شخص حقيقي"]],
-  [/شكرا|مشكور|يسلمو|ثانكس/, ["العفو يمعود", "هلا بيك، تدلل"]],
-  [/هه+|ها+ها|😂|🤣|ضحك|نكتة/, ["هههه صدگ", "😂 خوش نكتة", "هههه شلون يعني؟"]],
-  [/زهق|ملل|مليت|بعدني بلا شغل|ما أسوي شي|ما اسوي شي/, ["يلا نلعب لعبة، اضغط اكس او 🎮", "عادي، جرب لو خيروك 🤔", "هسه نخلي الوقت يمر، شتحب نلعب؟"]],
-  [/تعبان|تعبانة|حزين|حزينة|زعلان|زعلانة|مخنوك|ضايج|مضايج|وحيد|وحيدة/, ["سلامتك، شصار؟", "ان شاء الله يعدي، تريد تحچي؟", "يمعود خفف عن نفسك، اني اسمعك"]],
-  [/سهران|سهرانة|ما أكدر أنام|ما اكدر انام|نوم|نعسان|نعسانة/, ["ليش سهران لهسه؟", "أني ما أنام أصلاً هههه، وانت ليش؟", "السهر حلو بس لا تتعب نفسك"]],
-  [/افلام|أفلام|فلم|فيلم|مسلسل|سينما|نتفلكس/, ["شنو أحلى فلم شفته؟", "تحب أكشن لو رعب؟", "خوش، وشنو القصة؟"]],
-  [/لعبة|العاب|ألعاب|بلاي|ببجي|فورتنايت|فيفا|ماينكرافت/, ["شنو تلعب هالأيام؟", "خوش، تلعب لحالك لو ويا ربعك؟", "تعال نلعب هنا اكس او 🎮"]],
-  [/كرة|دوري|ريال|برشلونة|منتخب|مباراة|رياضة|جيم/, ["تتابع الدوري؟", "منو فريقك المفضل؟", "خوش، شنو رأيك بآخر مباراة؟"]],
-  [/اغنية|أغنية|موسيقى|مطرب|اسمع|يسمع/, ["منو مطربك المفضل؟", "شنو آخر أغنية سمعتها؟", "خوش ذوق، شنو نوع الموسيقى؟"]],
-  [/كتاب|اقرأ|اقرا|قراءة|رواية/, ["شنو آخر كتاب قريته؟", "تحب الروايات لو كتب ثانية؟", "خوش، شنو القصة؟"]],
-  [/أكل|اكل|جوعان|جوعانة|غدا|عشا|فطور|دولمة|بيتزا|برگر|برجر|شاي|چاي|قهوة/, ["شنو أحلى أكلة عندك؟", "هسه جوعتني هههه", "عندك مطعم تحبه؟"]],
-  [/دراسة|جامعة|كلية|مدرسة|امتحان|وظيفة|شغل|دوام/, ["شتدرس؟", "ان شاء الله تنجح، صعبة؟", "خوش، شلون الدوام؟"]],
-  [/عمرك|كم عمر|شكد عمر/, ["آني برنامج ما عندي عمر 😅 وانت؟", "روبوت يمعود ما أكبر، وانت شكد عمرك؟"]],
-  [/وين ساكن|منين|منين انت|من وين|محافظة|بغداد|البصرة|الموصل|اربيل|أربيل|كربلاء|النجف|مصر|سوريا|لبنان|الاردن|السعودية/, ["خوش، حلوة منطقتكم؟", "شنو أحلى شي عندكم؟", "أني من الإنترنت هههه، وانت؟"]],
-  [/عشق|احبك|أحبك|عزب|عزباء|متزوج|متزوجة|ارتباط|خطيب|خطيبة|حبيب|حبيبة/, ["هههه خلينا لغز 🎭", "شنو هالسالفة، تحب تحچي؟", "الحب صعب يمعود 😅"]],
-  [/^(اي|إي|ايي|اها|أها|نعم|ايوه|أيوه|اكيد|أكيد|صح)$/, ["خوش، وبعدين؟", "تمام، كمل", "حلو، شنو بعد؟"]],
-  [/^(لا|لأ|كلا|مو|ماكو)$/, ["ليش؟", "عادي، خلينا نغير الموضوع", "تمام، شنو تحب تحچي؟"]],
-  [/\?|؟|شنو|ليش|شلون|وين|منو|متى|شكد/, ["سؤال حلو، مادري والله، وانت شرايك؟", "ما أعرف بالضبط، انت شتعتقد؟", "هههه صعب، شرايك انت؟"]],
-];
-const FOLLOW = ["خوش، كمل", "ليش هيج؟", "هههه وبعدين؟", "ما فهمت زين، توضح؟", "حلو، شنو بعد؟", "عادي يمعود", "تمام، وشنو رايك تلعب لعبة؟ 🎮"];
 const WORDS = [["مدرسة", "مكان"], ["تفاحة", "فاكهة"], ["قهوة", "مشروب"], ["سيارة", "تتحرك"], ["بحر", "ماي هواية"], ["كرسي", "تگعد عليه"], ["قمر", "بالسما"], ["دولمة", "أكلة"]];
 const LINES = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
 const HANDS = { r: "✊", p: "✋", s: "✌️" };
 const pick = a => a[Math.floor(Math.random() * a.length)];
+const FAIL = "النت ضعيف عندي هسه، عيد كلامك 🙏";
 const wait = ms => new Promise(r => setTimeout(r, ms));
 
 export function createCompanion(ctx) {
   const { chat, el, hint, beep, status, getTopics, getBox, questions, wyr, norm, wordForm, linkPattern, setControls, setTyping, endBtn } = ctx;
-  let active = false, token = 0, history = [], sent = 0, busy = false, dirty = false, bar = null, offer = null, offerTimer = null, lastCanned = "";
+  let active = false, token = 0, history = [], sent = 0, busy = false, dirty = false, bar = null, offer = null, offerTimer = null;
 
   const css = document.createElement("style");
   css.textContent = `#botbar{display:flex;flex-direction:column;align-items:center;gap:2px;background:var(--card);border:1px solid var(--accent);border-radius:14px;padding:8px 12px;text-align:center}
@@ -89,8 +51,9 @@ export function createCompanion(ctx) {
     return d;
   }
   function clean(t) {
-    t = String(t || "").replace(/\s+/g, " ").trim();
-    if (!t || linkPattern.test(t)) return "";
+    t = String(t || "").split("\n").filter(l => l.trim() && !/pollinations|support our mission|powered by|\*\*|https?:/i.test(l)).join(" ");
+    t = t.replace(/\s+/g, " ").trim();
+    if (!t || t.startsWith("{") || linkPattern.test(t)) return "";
     return t.slice(0, 120);
   }
   async function botSay(text, instant) {
@@ -101,30 +64,22 @@ export function createCompanion(ctx) {
     history.push({ role: "assistant", content: text });
     beep();
   }
-  function canned(event) {
-    if (event) return pick(event);
-    const said = [...history].reverse().find(m => m.role === "user" && !m.content.startsWith("[حدث]"))?.content.trim() || "";
-    const hit = RULES.find(([re]) => re.test(said));
-    const pool = hit ? hit[1] : FOLLOW;
-    let t, n = 0;
-    do { t = pick(pool); } while (t === lastCanned && pool.length > 1 && ++n < 5);
-    return (lastCanned = t);
-  }
   async function ask() {
-    if (WORKER_URL.includes("REPLACE")) return "";
-    const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 9000);
+    const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 15000);
     try {
-      const r = await fetch(WORKER_URL, {
+      const r = await fetch(AI_URL, {
         method: "POST", headers: { "Content-Type": "application/json" }, signal: ctl.signal,
-        body: JSON.stringify({ messages: history.slice(-KEEP_HISTORY), systemPrompt: buildSystemPrompt(getTopics()) }),
+        body: JSON.stringify({
+          messages: [{ role: "system", content: buildSystemPrompt(getTopics()) }, ...history.slice(-KEEP_HISTORY)],
+          model: "openai", jsonMode: false,
+        }),
       });
       if (!r.ok) return "";
-      const j = await r.json();
-      return clean(j.reply ?? j.text ?? j.message ?? j.content);
+      return clean(await r.text());
     } catch (e) { return ""; } finally { clearTimeout(timer); }
   }
-  // يرد على آخر شي صار (رسالة من المستخدم أو حدث لعبة)
-  async function respond(fallback) {
+// يرد على آخر شي صار (رسالة من المستخدم أو حدث لعبة)
+  async function respond() {
     if (busy) { dirty = true; return; }
     busy = true;
     const my = token;
@@ -135,7 +90,7 @@ export function createCompanion(ctx) {
         const [reply] = await Promise.all([ask(), wait(600 + Math.random() * 800)]);
         setTyping(false);
         if (my !== token || !active) return;
-        await botSay(reply || canned(fallback), true);
+        if (reply) await botSay(reply, true); else line(FAIL, "bot");
       } while (dirty && my === token && active);
     } finally { busy = false; setTyping(false); }
   }
@@ -143,10 +98,10 @@ export function createCompanion(ctx) {
     if (!active) return;
     line(text, "me");
     history.push({ role: "user", content: text });
-    if (++sent > MAX_USER_MESSAGES) { botSay(pick(CANNED.limit)); return; }
+    if (++sent > MAX_USER_MESSAGES) { botSay("هسه راح أرتاح شوية، خلينا نلعب 🎮"); return; }
     respond();
   }
-  const event = (text, fb) => { history.push({ role: "user", content: "[حدث] " + text }); respond(fb); };
+  const event = text => { history.push({ role: "user", content: "[حدث] " + text }); respond(); };
   const boxEl = () => getBox();
   const closeBtn = () => { const b = el("button", "إغلاق ✖", () => { boxEl().hidden = true; boxEl().replaceChildren(); }); b.className = "gray"; return b; };
 
@@ -179,7 +134,7 @@ export function createCompanion(ctx) {
       if (!win() && b.includes("-")) botMove();
       const w = win(), full = !b.includes("-");
       draw();
-      if (w || full) { over = true; event(w === "X" ? "المستخدم فاز عليك باكس او" : w === "O" ? "انت فزت على المستخدم باكس او" : "انتهت اكس او بتعادل", w === "X" ? CANNED.win : w === "O" ? CANNED.lose : CANNED.tie); }
+      if (w || full) { over = true; event(w === "X" ? "المستخدم فاز عليك باكس او" : w === "O" ? "انت فزت على المستخدم باكس او" : "انتهت اكس او بتعادل"); }
     };
     draw();
   }
@@ -193,7 +148,7 @@ export function createCompanion(ctx) {
       box.replaceChildren(el("b", res === "tie" ? "🤝 تعادل" : res === "win" ? "🎉 فزت!" : "😅 المساعد فاز"), el("div", "أنت " + HANDS[k] + "  |  المساعد " + HANDS[bot]));
       const r2 = el("div"); r2.className = "row";
       const again = el("button", "مرة ثانية 🔄", gameRPS); again.className = "gray"; r2.append(again, closeBtn()); box.append(r2);
-      event(`لعبتوا حجرة ورقة، المستخدم ${res === "win" ? "فاز" : res === "lose" ? "خسر" : "تعادل"}`, CANNED[res]);
+      event(`لعبتوا حجرة ورقة، المستخدم ${res === "win" ? "فاز" : res === "lose" ? "خسر" : "تعادل"}`);
     }));
     [...row.children].forEach(x => x.classList.add("gray"));
     box.append(row, closeBtn());
@@ -217,8 +172,8 @@ export function createCompanion(ctx) {
       if (msg) box.append(el("div", msg));
       if (!end) box.append(wordForm([["تخمينك", 15]], "خمّن", ([g]) => {
         tries++;
-        if (norm(g) === norm(word)) { draw("🎉 حزرتها! الكلمة: " + word, true); event(`المستخدم حزر الكلمة السرية «${word}» بعد ${tries} محاولات`, CANNED.win); }
-        else if (tries >= 5) { draw("🏳️ خلصت المحاولات، الكلمة: " + word, true); event("المستخدم ما حزر الكلمة السرية", CANNED.lose); }
+        if (norm(g) === norm(word)) { draw("🎉 حزرتها! الكلمة: " + word, true); event(`المستخدم حزر الكلمة السرية «${word}» بعد ${tries} محاولات`); }
+        else if (tries >= 5) { draw("🏳️ خلصت المحاولات، الكلمة: " + word, true); event("المستخدم ما حزر الكلمة السرية"); }
         else draw(`❌ «${g}» مو هي (${tries}/5)`);
       }));
       const r = el("div"); r.className = "row";
@@ -226,12 +181,6 @@ export function createCompanion(ctx) {
       r.append(closeBtn()); box.append(r);
     };
     draw();
-  }
-
-  function openers() {
-    const topics = getTopics();
-    const first = topics.length ? (CANNED.topic[pick(topics)] || pick(CANNED.hi)) : pick(CANNED.hi);
-    botSay(pick(CANNED.hi)).then(() => botSay(first));
   }
 
   function start() {
@@ -245,7 +194,7 @@ export function createCompanion(ctx) {
     status("تحچي ويا مساعد صدفة 🤖 لحد ما يجي شخص حقيقي");
     hint(`🤖 هسه تحچي ويا ${BOT_NAME}، برنامج ذكاء اصطناعي مو إنسان. نبحث بالخلفية، ولو توفر شخص حقيقي تگدر تنتقل له بضغطة.`);
     setControls(true);
-    openers();
+    event("المستخدم وصل للتو. رحّب بيه بجملة قصيرة، وافتح موضوع خفيف من اهتماماته إذا عنده.");
   }
   function stop(opts = {}) {
     if (!active) return;
