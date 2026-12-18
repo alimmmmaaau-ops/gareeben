@@ -18,6 +18,7 @@ small,code{color:#94a3b8}
 </div>
 <div id="panel" hidden>
   <h2>البلاغات (<span id="count">0</span>)</h2><div id="reports"></div>
+  <h2>التقييمات 👎</h2><div id="rates"></div>
   <h2>المحظورين</h2><div id="bans"></div>
   <h2>التنظيف</h2>
   <div class="card"><p>يحذف المحادثات الأقدم من يوم. المحادثات المبلّغ عنها تبقى.</p>
@@ -39,7 +40,7 @@ const WHY = { abuse: "إساءة", blackmail: "ابتزاز", minor: "قاصر",
 // كل النصوص تنحط بـ textContent حتى ما ينفذ أي كود يكتبه المستخدمين
 const el = (tag, text, cls) => { const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; };
 const button = (text, fn, cls) => { const b = el("button", text, cls); b.onclick = async () => { try { await fn(); } catch (e) { alert("ما صار، تأكد من القواعد"); } }; return b; };
-let db, reports = {}, bans = {}, turn = 0;
+let db, reports = {}, bans = {}, turn = 0, ratings = {};
 
 async function draw() {
   const mine = ++turn, cards = [];
@@ -72,6 +73,15 @@ async function draw() {
   if (mine !== turn) return;
   $("count").textContent = cards.length;
   $("reports").replaceChildren(...(cards.length ? cards : [el("p", "ماكو بلاغات 🎉")]));
+  const tally = {};
+  for (const byUser of Object.values(ratings)) for (const r of Object.values(byUser)) if (r && r.to) { const t = tally[r.to] ||= { up: 0, down: 0 }; r.v > 0 ? t.up++ : t.down++; }
+  const bad = Object.entries(tally).filter(([, t]) => t.down > 0).sort((x, y) => y[1].down - x[1].down).slice(0, 20).map(([uid, t]) => {
+    const row = el("div", "", "card");
+    row.append(el("small", uid), el("br"), el("b", `👎 ${t.down}  |  👍 ${t.up}`));
+    if (!bans[uid]) row.append(button("🚫 احظره", async () => { if (confirm("تحظر هذا الشخص؟")) await set(ref(db, "banned/" + uid), true); }, "red"));
+    return row;
+  });
+  $("rates").replaceChildren(...(bad.length ? bad : [el("p", "ماكو تقييمات سيئة")]));
   const rows = Object.keys(bans).map(uid => {
     const row = el("div", "", "card");
     row.append(el("small", uid), el("br"), button("فك الحظر", () => set(ref(db, "banned/" + uid), null)));
@@ -111,6 +121,7 @@ try {
     reports = s.val() || {};
     $("state").textContent = ""; $("panel").hidden = false; draw();
   }, denied);
+  onValue(ref(db, "ratings"), s => { ratings = s.val() || {}; draw(); }, () => {});
   onValue(ref(db, "banned"), s => { bans = s.val() || {}; draw(); }, denied);
 } catch (e) { $("state").textContent = "ما گدرنا نتصل، حدّث الصفحة."; }
 </script></body></html>

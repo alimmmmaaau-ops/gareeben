@@ -16,5 +16,6 @@
 ".write":"auth.uid === 'rHGBui7Je3NYC9RZWgGffg60y0I3' && !newData.exists()",
 "reveal":{"$uid":{".read":"auth != null && root.child('rooms').child($room).child('users').child(auth.uid).exists() && (auth.uid === $uid || root.child('rooms').child($room).child('reveal').child(auth.uid).exists())",".write":"auth != null && root.child('rooms').child($room).child('users').child(auth.uid).exists() && !root.child('banned').child(auth.uid).exists() && auth.uid === $uid && !data.exists()",".validate":"newData.isString() && newData.val().length <= 40 && !newData.val().matches(/(http:|https:|www[.])/i)"}}
 }},
+"ratings":{".read":"auth.uid === 'rHGBui7Je3NYC9RZWgGffg60y0I3'","$room":{"$uid":{".write":"auth != null && auth.uid === $uid && root.child('rooms').child($room).child('users').child(auth.uid).exists() && !data.exists()",".validate":"newData.child('to').isString() && (newData.child('v').val() === 1 || newData.child('v').val() === -1)"}}},
 "reports":{"$room":{"$uid":{".write":"(auth != null && auth.uid === $uid && root.child('rooms').child($room).child('users').child(auth.uid).exists()) || (auth.uid === 'rHGBui7Je3NYC9RZWgGffg60y0I3' && !newData.exists())"}},".read":"auth.uid === 'rHGBui7Je3NYC9RZWgGffg60y0I3'"}
 }}

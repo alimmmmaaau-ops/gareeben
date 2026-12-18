@@ -106,7 +106,8 @@
   .account { user-select: text; -webkit-user-select: text; font-weight: 700; color: var(--accent); }
   .games { grid-template-columns: repeat(3, 1fr); }
   .games button { font-size: 13px; padding: 7px 4px; }
-  .games button:last-child { grid-column: span 2; }
+  #qotd { background: var(--card); border-radius: 12px; padding: 8px 12px; }
+  #moods button.on, #chips button.on { outline: 2px solid var(--accent); }
   #game input { width: 100%; }
 </style>
 </head>
@@ -156,6 +157,9 @@
     </div>
     <div class="sub">اهتماماتك (اختياري)</div>
     <div class="chips" id="chips"></div>
+    <div class="sub">نوع الغرفة (اختياري)</div>
+    <div class="chips" id="moods"></div>
+    <div id="qotd" class="sub"></div>
     <button id="start" disabled>ابدأ</button>
     <button id="share" class="gray" type="button">شارك الموقع 🔗</button>
     <div class="row"><button type="button" class="gray themebtn">🎨 الثيم</button><button type="button" class="gray fontbtn">🔠 الخط</button></div>
@@ -165,7 +169,7 @@
     <div id="homestatus" class="sub">جاري التحميل...</div>
   </section>
   <section id="chatview" hidden>
-    <header><b>🌙 صدفة</b><span><button type="button" class="gray fontbtn">🔠</button> <button type="button" class="gray themebtn">🎨</button> <button id="mute" class="gray" type="button">🔔</button></span></header>
+    <header><b>🌙 صدفة</b><span><button type="button" class="gray fontbtn">🔠</button> <button type="button" class="gray themebtn">🎨</button> <button id="up" class="gray" type="button" aria-label="تقييم جيد" disabled>👍</button> <button id="down" class="gray" type="button" aria-label="تقييم سيئ" disabled>👎</button> <button id="mute" class="gray" type="button">🔔</button></span></header>
     <div id="status"></div>
     <div id="clock" hidden></div>
     <div id="chat"></div>
@@ -180,6 +184,7 @@
       <button id="playxo" class="gray" type="button">❌⭕ اكس او</button>
       <button id="playrps" class="gray" type="button">✊ حجرة ورقة</button>
       <button id="playword" class="gray" type="button">🔤 خمّن الكلمة</button>
+      <button id="playtol" class="gray" type="button">🎭 صدق لو كذب</button>
     </div>
     <div id="replybar" hidden><span id="replytext"></span><button id="noreply" class="gray" type="button">✖</button></div>
     <form class="row" id="form">
@@ -245,6 +250,12 @@ let live = false, clockTimer = null, reacts = {};
 const STICKERS = ["👋", "😂", "🥹", "😎", "🙄", "😴", "🤝", "💔", "🔥", "🫣", "😺", "🌹"];
 const TOPICS = ["أفلام 🎬", "ألعاب 🎮", "رياضة ⚽", "موسيقى 🎵", "كتب 📚", "أكل 🍔"];
 let replyTo = "";
+const rated = new Set();
+const MOODS = ["💬 سوالف", "🌙 ليل", "🎮 ألعاب"];
+let mood = "";
+try { mood = MOODS.find(m => m === localStorage.getItem("mood")) || ""; } catch (e) {}
+const QOTD = ["لو تگدر تغيّر شي واحد بحياتك، شنو يكون؟", "شنو أحلى ذكرى من طفولتك؟", "شنو أغرب أكلة جربتها؟", "لو عندك يوم إجازة بدون حدود، شنو تسوي؟", "شنو الصفة اللي تحبها بالناس؟", "شنو أول شي تسويه بالصبح؟", "لو تقدر تتعلم مهارة بيوم، شنو تختار؟", "شنو أجمل مكان رحت إله؟", "شنو أكثر شي تندم عليه؟", "شنو الفلم اللي تعيد مشاهدته؟", "تحب الصيف لو الشتا ولماذا؟", "شنو أحلى هدية انطيتها أو انطوك؟", "شنو الشي اللي يخليك تضحك بدون سبب؟", "لو تقابل نفسك قبل 10 سنين، شنو تگله؟", "شنو أغرب حلم شفته؟", "شنو أكلتك لما تكون حزين؟", "شنو أحسن نصيحة سمعتها؟", "شنو هدفك للسنة الجاية؟", "لو تعيش بأي مدينة بالعالم، وين؟", "شنو شي بسيط يفرحك؟", "شنو أغنية ترجعك لذكرى معينة؟", "شنو أسوأ شي صار بيوم دراستك؟", "لو تگدر تلتقي بأي شخص، منو؟", "شنو الشي اللي تتمنى تتعلمه من جديد؟", "شنو أكثر كلمة تستخدمها؟", "تفضل الصحبة لو الوحدة؟", "شنو أول شي تشتريه لو ربحت فلوس؟", "شنو أحلى وقت باليوم عندك؟", "شنو آخر شي ضحكك من قلبك؟", "شنو أكثر شي تخاف منه؟"];
+const qotd = QOTD[Math.floor((Date.now() + 3 * 3600e3) / 864e5) % QOTD.length];
 let mineTopics = [];
 try { mineTopics = (JSON.parse(localStorage.getItem("topics")) || []).filter(t => TOPICS.includes(t)); } catch (e) {}
 const ONLINE_MIN = 50; // العدد الحقيقي يظهر للزوار من هذا الرقم وفوگ
@@ -306,13 +317,39 @@ TOPICS.forEach(t => {
   $("chips").append(b);
 });
 
+MOODS.forEach(m => {
+  const b = document.createElement("button");
+  b.type = "button"; b.textContent = m;
+  b.className = "gray" + (mood === m ? " on" : "");
+  b.onclick = () => {
+    mood = mood === m ? "" : m;
+    [...$("moods").children].forEach(x => x.classList.toggle("on", x.textContent === mood));
+    keep("mood", mood);
+  };
+  $("moods").append(b);
+});
+$("qotd").textContent = "❓ سؤال اليوم: " + qotd;
+
+function updateRate() { $("up").disabled = $("down").disabled = !room || !partnerId || rated.has(room); }
+async function rate(v) {
+  if (!room || !partnerId) return;
+  const r = room;
+  try {
+    await set(ref(db, `ratings/${r}/${me}`), { to: partnerId, v });
+    rated.add(r); updateRate();
+    hint(v > 0 ? "👍 شكراً لتقييمك" : "👎 وصل تقييمك");
+  } catch (e) { hint("⚠️ التقييم يحتاج قواعد Firebase الجديدة"); }
+}
+$("up").onclick = () => rate(1);
+$("down").onclick = () => rate(-1);
+
 function setReply(text) {
   replyTo = String(text || "").slice(0, 60);
   $("replybar").hidden = !replyTo;
   $("replytext").textContent = replyTo ? "↩️ ترد على: " + replyTo : "";
 }
 
-const locks = ["text", "send", "sticker", "ice", "playwyr", "playxo", "playrps", "playword"];
+const locks = ["text", "send", "sticker", "ice", "playwyr", "playxo", "playrps", "playword", "playtol"];
 
 // كشف الحسابات: ما تشوف حساب الغريب إلا إذا انت هم دزيت حسابك (القواعد تفرض هذا)
 function offerReveal(id) {
@@ -389,6 +426,10 @@ function showPartner(p) {
   if (linkPattern.test(name)) name = "";
   const emoji = [...$("emoji").options].some(o => o.value === p.emoji) ? p.emoji : "";
   status(`متصل ويا ${name || "شخص غريب"} ${emoji}. سلّم عليه 👋`);
+  if (mood && p.mood === mood && !$("chat").querySelector(".samemood")) {
+    hint("🎭 نفس الغرفة: " + mood);
+    $("chat").lastChild.classList.add("samemood");
+  }
   const common = String(p.int || "").split(",").filter(t => mineTopics.includes(t));
   if (common.length && !$("chat").querySelector(".common")) {
     hint("✨ اهتمامكم المشترك: " + common.join("، "));
@@ -451,6 +492,7 @@ function controls(chatting, active) {
   $("next").disabled = false;
   $("start").disabled = false;
   $("next").textContent = "التالي";
+  updateRate();
 }
 
 async function leave() {
@@ -497,8 +539,11 @@ async function search(mine, tries) {
   try {
     result = await runTransaction(ref(db, "waiting"), w => {
       partner = null;
-      if (!w || w.uid === me) return { uid: me, room: newRoom, no: mineBlocked.join(","), int: mineTopics.join(",") };
+      if (!w || w.uid === me) return { uid: me, room: newRoom, no: mineBlocked.join(","), int: mineTopics.join(","), mood };
       if (mineBlocked.includes(w.uid) || String(w.no || "").includes(me)) return; // محظور: ننتظر
+      // الغرفة: نفضّل نفس النوع حوالي 9 ثواني
+      const theirMood = MOODS.find(m => m === w.mood) || "";
+      if (tries < 3 && mood && theirMood && mood !== theirMood) return;
       // نحاول نطابق الاهتمامات حوالي 9 ثواني، وبعدها أي شخص
       const theirs = String(w.int || "").split(",").filter(Boolean);
       if (tries < 3 && mineTopics.length && theirs.length && !theirs.some(t => mineTopics.includes(t))) return;
@@ -599,6 +644,23 @@ function askWord() {
   box.hidden = false;
 }
 
+function askTol() {
+  const box = $("game");
+  const input = document.createElement("input");
+  input.maxLength = 80; input.placeholder = "جملة عن نفسك، مثلاً: عمري 25 سنة";
+  const post = truth => {
+    const text = input.value.trim();
+    if (!text) return input.focus();
+    if (linkPattern.test(text)) return hint("🚫 الروابط ممنوعة");
+    saveGame({ type: "tol", by: me, s: text, t: truth });
+  };
+  const bar = el("div"); bar.className = "row";
+  bar.append(el("button", "هذا صدق ✅", () => post(true)), el("button", "هذا كذب ❌", () => post(false)), el("button", "رجوع", () => renderGame(game)));
+  [...bar.children].forEach(x => x.classList.add("gray"));
+  box.replaceChildren(el("b", "اكتب جملة عن نفسك، والغريب يحزر صدق لو كذب"), input, bar);
+  box.hidden = false;
+}
+
 function renderGame(g) {
   game = g;
   const box = $("game");
@@ -647,6 +709,18 @@ function renderGame(g) {
     }
     if (over) bar.append(el("button", "كلمة جديدة 🔄", askWord));
   }
+  if (g.type === "tol") {
+    const mine = g.by === me, guess = g.c, done = guess === "t" || guess === "f";
+    box.append(el("b", "صدق لو كذب 🎭"), el("div", "«" + String(g.s || "").slice(0, 80) + "»"));
+    if (!done) {
+      if (mine) box.append(el("div", "الغريب يحزر..."));
+      else { const row = el("div"); row.className = "row"; row.append(el("button", "صدق ✅", () => saveGame({ ...game, c: "t" })), el("button", "كذب ❌", () => saveGame({ ...game, c: "f" }))); box.append(row); }
+    } else {
+      const right = (guess === "t") === (g.t === true);
+      box.append(el("b", mine ? (right ? "😅 كشفك" : "🎉 خدعته!") : (right ? "🎯 كشفته!" : "😵 خدعك!")), el("div", "الجملة كانت: " + (g.t ? "صدق ✅" : "كذب ❌")));
+      bar.append(el("button", "جولة ثانية 🔄", askTol));
+    }
+  }
   if (g.type === "wyr") {
     const q = WYR[g.q] || WYR[0], mine = g.c && g.c[me], theirs = g.c && g.c[partnerId];
     box.append(el("b", "لو خيروك 🤔"));
@@ -672,6 +746,7 @@ async function connect(id, mine) {
   status("متصل ويا شخص غريب. سلّم عليه 👋");
   beep();
   controls(true, true);
+  hint("❓ سؤال اليوم: " + qotd);
   subs.push(onChildAdded(ref(db, `rooms/${id}/messages`), snap => {
     const m = snap.val();
     const div = document.createElement("div");
@@ -688,7 +763,7 @@ async function connect(id, mine) {
     if (m.from !== me) { beep(); if (!muted) navigator.vibrate?.(80); }
   }));
   clockTimer = null;
-  set(ref(db, `rooms/${id}/profile/${me}`), { name: $("nick").value.trim().slice(0, 20), emoji: $("emoji").value, int: mineTopics.join(",") }).catch(() => {});
+  set(ref(db, `rooms/${id}/profile/${me}`), { name: $("nick").value.trim().slice(0, 20), emoji: $("emoji").value, int: mineTopics.join(","), mood }).catch(() => {});
   subs.push(onValue(ref(db, `rooms/${id}/profile/${partnerId}`), snap => showPartner(snap.val()), () => {}));
   subs.push(onValue(ref(db, `rooms/${id}/react`), snap => { reacts = snap.val() || {}; paintReacts(); }, () => {}));
   startClock(id);
@@ -697,7 +772,7 @@ async function connect(id, mine) {
   onDisconnect(ref(db, `rooms/${id}/typing/${me}`)).remove().catch(() => {});
   subs.push(onValue(ref(db, `rooms/${id}/left`), snap => {
     if (!snap.val()) return;
-    status("الطرف الثاني طلع من المحادثة.");
+    status("الطرف الثاني طلع من المحادثة. تگدر تقيّمه من 👍 👎 فوگ.");
     controls(false, true);
     $("report").disabled = false;
   }));
@@ -751,6 +826,7 @@ $("playxo").onclick = () => room && newXO();
 $("playrps").onclick = () => room && newRPS();
 $("playwyr").onclick = () => room && newWYR();
 $("playword").onclick = () => room && askWord();
+$("playtol").onclick = () => room && askTol();
 $("noreply").onclick = () => setReply("");
 $("sticker").onclick = () => $("stickers").hidden = !$("stickers").hidden;
 STICKERS.forEach(x => {
