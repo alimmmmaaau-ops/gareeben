@@ -223,7 +223,6 @@
   document.addEventListener("contextmenu", e => { if (!e.target.closest("input, textarea")) e.preventDefault(); });
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
 import { getAuth, setPersistence, browserLocalPersistence, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
-import { createCompanion, BOT_AFTER_MS } from "./ai-companion.js";
 import { getDatabase, ref, push, set, get, onValue, onChildAdded, onDisconnect, runTransaction } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
 
 // ===== الصق إعدادات مشروعك من Firebase هنا =====
@@ -242,7 +241,7 @@ let banned = false, typingOn = false, game = null;
 const MYSTERY_SECONDS = 300; // مؤقت الغموض: 5 دقايق
 const REACTIONS = ["❤️", "😂", "😮", "👍"];
 const WYR = [["تسافر للماضي", "تسافر للمستقبل"], ["تقرا أفكار الناس", "تختفي متى ما تريد"], ["تعيش بالبحر", "تعيش بالجبل"], ["شتا طول السنة", "صيف طول السنة"], ["فلوس هواية ووقت قليل", "وقت هواية وفلوس قليلة"], ["بدون موبايل شهر", "بدون أكلتك المفضلة سنة"], ["تعرف كل اللغات", "تعزف كل الآلات"], ["سهر للفجر", "گعدة من الفجر"]];
-let live = false, clockTimer = null, reacts = {}, botTimer = null;
+let live = false, clockTimer = null, reacts = {};
 const STICKERS = ["👋", "😂", "🥹", "😎", "🙄", "😴", "🤝", "💔", "🔥", "🫣", "😺", "🌹"];
 const TOPICS = ["أفلام 🎬", "ألعاب 🎮", "رياضة ⚽", "موسيقى 🎵", "كتب 📚", "أكل 🍔"];
 let replyTo = "";
@@ -456,8 +455,6 @@ function controls(chatting, active) {
 
 async function leave() {
   session++;
-  clearTimeout(botTimer);
-  companion.stop();
   subs.forEach(off => off());
   subs = [];
   setTyping(false);
@@ -494,10 +491,6 @@ async function start() {
 }
 
 async function search(mine, tries) {
-  if (tries === 0) {
-    clearTimeout(botTimer);
-    botTimer = setTimeout(() => { if (mine === session && waiting && !live) companion.start(); }, BOT_AFTER_MS);
-  }
   const newRoom = push(ref(db, "rooms")).key;
   const mineBlocked = blocked();
   let partner = null, result;
@@ -537,7 +530,7 @@ async function search(mine, tries) {
     waiting = false;
     partnerId = partner.uid;
     await set(ref(db, `rooms/${id}/users`), { [me]: true, [partner.uid]: true });
-    humanFound(id, mine);
+    connect(id, mine);
   } else {
     waiting = true;
     await onDisconnect(ref(db, "waiting")).remove();
@@ -546,7 +539,7 @@ async function search(mine, tries) {
       waiting = false;
       partnerId = Object.keys(snap.val()).find(u => u !== me);
       await onDisconnect(ref(db, "waiting")).cancel();
-      humanFound(id, mine);
+      connect(id, mine);
     }));
   }
 }
@@ -671,23 +664,8 @@ function renderGame(g) {
   box.append(bar);
 }
 
-// وجدنا شخص حقيقي: إذا المستخدم ويا المساعد نعطيه خيار الانتقال، وإلا نتصل مباشرة
-function humanFound(id, mine) {
-  clearTimeout(botTimer);
-  if (companion.active) companion.offerSwitch(() => { if (mine === session) connect(id, mine); });
-  else connect(id, mine);
-}
-
-const companion = createCompanion({
-  chat: $("chat"), el, hint, beep, status, norm, wordForm, linkPattern, questions, wyr: WYR,
-  getTopics: () => mineTopics, getBox: () => $("game"), radar,
-  setTyping: on => { const t = $("typing"); t.textContent = on ? "مساعد صدفة يكتب..." : "الطرف الثاني يكتب..."; t.hidden = !on; },
-  setControls: on => { ["text", "send", "sticker", "ice", "playwyr", "playxo", "playrps", "playword", "stop"].forEach(x => $(x).disabled = !on); },
-});
-
 async function connect(id, mine) {
   if (mine !== session) return;
-  companion.stop({ clear: true });
   await onDisconnect(ref(db, `rooms/${id}/left`)).set(true);
   if (mine !== session) return;
   radar(false);
@@ -734,9 +712,8 @@ function send(text) {
 $("form").onsubmit = e => {
   e.preventDefault();
   const text = $("text").value.trim();
-  if (!text || (!room && !companion.active)) return;
+  if (!text || !room) return;
   if (linkPattern.test(text)) { hint("🚫 الروابط ممنوعة"); return; }
-  if (companion.active) { companion.userSay(text); $("text").value = ""; return; }
   setTyping(false);
   send(text);
   $("text").value = "";
@@ -770,19 +747,18 @@ $("stop").onclick = async () => {
 };
 $("mute").onclick = () => { muted = !muted; $("mute").textContent = muted ? "🔕" : "🔔"; };
 $("text").oninput = () => setTyping($("text").value !== "");
-$("playxo").onclick = () => companion.active ? companion.onGame("xo") : room && newXO();
-$("playrps").onclick = () => companion.active ? companion.onGame("rps") : room && newRPS();
-$("playwyr").onclick = () => companion.active ? companion.onGame("wyr") : room && newWYR();
-$("playword").onclick = () => companion.active ? companion.onGame("word") : room && askWord();
+$("playxo").onclick = () => room && newXO();
+$("playrps").onclick = () => room && newRPS();
+$("playwyr").onclick = () => room && newWYR();
+$("playword").onclick = () => room && askWord();
 $("noreply").onclick = () => setReply("");
 $("sticker").onclick = () => $("stickers").hidden = !$("stickers").hidden;
 STICKERS.forEach(x => {
-  const b = el("button", x, () => { $("stickers").hidden = true; if (companion.active) companion.userSay(x); else if (room && live) send(x); });
+  const b = el("button", x, () => { $("stickers").hidden = true; if (room && live) send(x); });
   b.className = "gray";
   $("stickers").append(b);
 });
 $("ice").onclick = () => {
-  if (companion.active) return companion.onGame("ice");
   if (!room) return;
   const q = "🎲 " + questions[Math.floor(Math.random() * questions.length)];
   push(ref(db, `rooms/${room}/messages`), { from: me, text: q });
