@@ -57,7 +57,9 @@ async function draw() {
       const list = Object.keys(msgs).sort();
       for (const k of list) {
         const bad = msgs[k].from === about;
-        card.append(el("div", (bad ? "المشكو منه: " : "المبلّغ: ") + msgs[k].text, bad ? "msg bad" : "msg"));
+        const line = el("div", (bad ? "المشكو منه: " : "المبلّغ: ") + (msgs[k].del ? "(محذوفة) " : "") + msgs[k].text, bad ? "msg bad" : "msg");
+        if (typeof msgs[k].img === "string" && msgs[k].img.startsWith("data:image/jpeg;base64,")) { const im = document.createElement("img"); im.src = msgs[k].img; im.style.cssText = "max-width:100%;max-height:220px;display:block;border-radius:8px;margin-top:4px"; line.append(im); }
+        card.append(line);
       }
       if (!list.length) card.append(el("div", "ماكو رسائل", "msg"));
       // ما نحظر إلا إذا الرقم فعلاً طرف بنفس المحادثة

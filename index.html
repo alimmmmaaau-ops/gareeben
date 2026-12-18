@@ -102,10 +102,38 @@
   #stickers button { padding: 4px 0; font-size: 26px; }
   #replybar { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); background: var(--card); border-radius: 10px; padding: 6px 10px; }
   #replybar button { padding: 2px 10px; }
-  #revealbox { background: var(--card); border: 1px solid var(--accent); border-radius: 14px; padding: 10px; text-align: center; display: flex; flex-direction: column; gap: 8px; }
+  #revealbox, #imgbox { background: var(--card); border: 1px solid var(--accent); border-radius: 14px; padding: 10px; text-align: center; display: flex; flex-direction: column; gap: 8px; }
   .account { user-select: text; -webkit-user-select: text; font-weight: 700; color: var(--accent); }
   .games { grid-template-columns: repeat(3, 1fr); }
   .games button { font-size: 13px; padding: 7px 4px; }
+  [data-theme="photo"] { --bg:#0f1420; --deep:#0b0f18d9; --card:#141b2bd9; --panel:#0b112073; --line:#ffffff33; --main:#2dd4bf; --ink:#042f2e; --accent:#5eead4; --muted:#cbd5e1; }
+  [data-theme="photo"] body { background: linear-gradient(#0005, #0007), var(--photo) center / cover no-repeat #0f1420; }
+  [data-theme="photo"] .sub { color: #fff; text-shadow: 0 1px 4px #000; }
+  [data-theme="winter"] { --glow:#7aa7d9; --bg:#16263d; --deep:#0c1626; --card:#223652; --panel:#223652b3; --line:#4a6a94; --main:#bfe3ff; --ink:#0b2540; --accent:#dff1ff; }
+  [data-theme="ramadan"] { --glow:#5b3a8c; --bg:#1d1238; --deep:#100a22; --card:#2d1f52; --panel:#2d1f52b3; --line:#5a4690; --main:#f5c542; --ink:#2b1d00; --accent:#ffd76a; }
+  [data-theme="eid"] { --glow:#0f766e; --bg:#0b2e2b; --deep:#06201e; --card:#124641; --panel:#124641b3; --line:#2a7a72; --main:#f472b6; --ink:#3b0724; --accent:#fbcfe8; }
+  .msg.st-heart { background: linear-gradient(135deg, #f9a8d4, #fbcfe8); color: #500724; border: 2px solid #ec4899; }
+  .msg.st-heart::before { content: "💗 "; }
+  .msg.st-cloud { background: #dbeafe; color: #1e3a8a; border-radius: 26px; }
+  .msg.st-cloud::before { content: "☁️ "; }
+  .msg.st-star { background: #fef3c7; color: #78350f; border: 2px dashed #f59e0b; }
+  .msg.st-star::before { content: "✨ "; }
+  .msg.st-cat { background: #fed7aa; color: #451a03; border-radius: 22px 22px 22px 4px; }
+  .msg.st-cat::before { content: "🐱 "; }
+  .msg.st-rainbow { background: linear-gradient(90deg, #fecaca, #fde68a, #bbf7d0, #bfdbfe, #e9d5ff); color: #1f2937; }
+  .msg.st-rainbow::before { content: "🌈 "; }
+  .msg.st-dark { background: #111827; color: #f9fafb; border: 1px solid #6b7280; }
+  .msg.st-dark::before { content: "🖤 "; }
+  .msg.deleted { opacity: .5; font-style: italic; }
+  .msg.photo { padding: 4px; }
+  .msg img { max-width: 100%; max-height: 260px; border-radius: 12px; display: block; }
+  .msg img.blur { filter: blur(22px); }
+  .msg .imgnote { display: block; font-size: 11px; opacity: .8; padding: 2px 6px; }
+  #styles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  #styles button { padding: 6px 0; font-size: 13px; }
+  #styles button.on { outline: 2px solid var(--accent); }
+  #form button.gray { padding: 8px 10px; font-size: 20px; }
+  #streak { font-size: 15px; }
   #qotd { background: var(--card); border-radius: 12px; padding: 8px 12px; }
   #moods button.on, #chips button.on { outline: 2px solid var(--accent); }
   #game input { width: 100%; }
@@ -132,6 +160,11 @@
     <button type="button" class="gray" data-t="duck">🦆 البطة</button>
     <button type="button" class="gray" data-t="gingham">🍓 كارو</button>
     <button type="button" class="gray" data-t="tulips">🌷 توليب</button>
+    <button type="button" class="gray" data-t="winter">❄️ شتاء</button>
+    <button type="button" class="gray" data-t="ramadan">🌙 رمضان</button>
+    <button type="button" class="gray" data-t="eid">🎉 عيد</button>
+    <button type="button" class="gray" data-t="pick">🖼️ صورة من جهازك</button>
+    <input type="file" id="bgfile" accept="image/*" hidden>
   </div>
 </section>
 <section id="reasons" hidden>
@@ -160,6 +193,7 @@
     <div class="sub">نوع الغرفة (اختياري)</div>
     <div class="chips" id="moods"></div>
     <div id="qotd" class="sub"></div>
+    <div id="streak" class="sub"></div>
     <button id="start" disabled>ابدأ</button>
     <button id="share" class="gray" type="button">شارك الموقع 🔗</button>
     <div class="row"><button type="button" class="gray themebtn">🎨 الثيم</button><button type="button" class="gray fontbtn">🔠 الخط</button></div>
@@ -177,6 +211,8 @@
     <div id="game" hidden></div>
     <div id="timebox" hidden><b id="timetext"></b><button id="more" type="button">نكمل 🤝</button></div>
     <div id="revealbox" hidden></div>
+    <div id="imgbox" hidden></div>
+    <div id="styles" hidden></div>
     <div id="stickers" hidden></div>
     <div class="games">
       <button id="ice" class="gray" type="button">🎲 سؤال</button>
@@ -185,10 +221,16 @@
       <button id="playrps" class="gray" type="button">✊ حجرة ورقة</button>
       <button id="playword" class="gray" type="button">🔤 خمّن الكلمة</button>
       <button id="playtol" class="gray" type="button">🎭 صدق لو كذب</button>
+      <button id="playstory" class="gray" type="button">📖 كلمة بكلمة</button>
+      <button id="playquiz" class="gray" type="button">🧠 تحدي أسئلة</button>
+      <button id="playsame" class="gray" type="button">🤝 نفس الشي؟</button>
     </div>
     <div id="replybar" hidden><span id="replytext"></span><button id="noreply" class="gray" type="button">✖</button></div>
     <form class="row" id="form">
       <button id="sticker" class="gray" type="button" aria-label="ملصقات" disabled>😺</button>
+      <button id="style" class="gray" type="button" aria-label="شكل الرسالة" disabled>🎀</button>
+      <button id="photo" class="gray" type="button" aria-label="صورة" disabled>📷</button>
+      <input type="file" id="photofile" accept="image/*" hidden>
       <input id="text" maxlength="500" placeholder="اكتب رسالتك" autocomplete="off" disabled>
       <button id="send" disabled>إرسال</button>
     </form>
@@ -201,15 +243,49 @@
 </main>
 
 <script>
+  // تصغير صورة من الجهاز (نفس الدالة للثيم وللمحادثة)
+  window.shrinkImage = (file, max, limit) => new Promise(done => {
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onerror = () => { URL.revokeObjectURL(url); done(null); };
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      let k = Math.min(1, max / Math.max(img.width, img.height));
+      for (let round = 0; round < 4; round++) {
+        const c = document.createElement("canvas");
+        c.width = Math.max(1, Math.round(img.width * k)); c.height = Math.max(1, Math.round(img.height * k));
+        c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+        const out = c.toDataURL("image/jpeg", round ? 0.5 : 0.7);
+        if (out.length <= limit) return done(out);
+        k *= 0.75;
+      }
+      done(null);
+    };
+    img.src = url;
+  });
   (() => {
-    const panel = document.getElementById("themes");
-    const apply = t => document.documentElement.dataset.theme = t;
+    const panel = document.getElementById("themes"), file = document.getElementById("bgfile");
+    const apply = t => {
+      if (t === "photo") {
+        let u = ""; try { u = localStorage.getItem("bgphoto") || ""; } catch (e) {}
+        if (u.startsWith("data:image/jpeg;base64,")) document.documentElement.style.setProperty("--photo", 'url("' + u + '")'); else t = "night";
+      }
+      document.documentElement.dataset.theme = t;
+    };
     try { apply(localStorage.getItem("theme") || "night"); } catch (e) {}
     document.querySelectorAll(".themebtn").forEach(b => b.onclick = () => panel.hidden = false);
     panel.onclick = e => {
       const t = e.target.dataset.t;
+      if (t === "pick") { file.click(); return; }
       if (t) { apply(t); try { localStorage.setItem("theme", t); } catch (e) {} }
       if (t || e.target === panel) panel.hidden = true;
+    };
+    file.onchange = async () => {
+      const f = file.files[0]; file.value = "";
+      if (!f) return;
+      const url = await window.shrinkImage(f, 1000, 450000);
+      if (!url) return;
+      try { localStorage.setItem("bgphoto", url); localStorage.setItem("theme", "photo"); } catch (e) { return; }
+      apply("photo"); panel.hidden = true;
     };
   })();
 </script>
@@ -228,7 +304,7 @@
   document.addEventListener("contextmenu", e => { if (!e.target.closest("input, textarea")) e.preventDefault(); });
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
 import { getAuth, setPersistence, browserLocalPersistence, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
-import { getDatabase, ref, push, set, get, onValue, onChildAdded, onDisconnect, runTransaction } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+import { getDatabase, ref, push, set, get, onValue, onChildAdded, onChildChanged, onDisconnect, runTransaction } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
 
 // ===== الصق إعدادات مشروعك من Firebase هنا =====
 const firebaseConfig = {
@@ -246,7 +322,8 @@ let banned = false, typingOn = false, game = null;
 const MYSTERY_SECONDS = 300; // مؤقت الغموض: 5 دقايق
 const REACTIONS = ["❤️", "😂", "😮", "👍"];
 const WYR = [["تسافر للماضي", "تسافر للمستقبل"], ["تقرا أفكار الناس", "تختفي متى ما تريد"], ["تعيش بالبحر", "تعيش بالجبل"], ["شتا طول السنة", "صيف طول السنة"], ["فلوس هواية ووقت قليل", "وقت هواية وفلوس قليلة"], ["بدون موبايل شهر", "بدون أكلتك المفضلة سنة"], ["تعرف كل اللغات", "تعزف كل الآلات"], ["سهر للفجر", "گعدة من الفجر"]];
-let live = false, clockTimer = null, reacts = {};
+let live = false, clockTimer = null, reacts = {}, awayTimer = null, partnerProfile = null;
+let imgMine = false, imgTheirs = false, imgOn = false, sentImgs = 0;
 const STICKERS = ["👋", "😂", "🥹", "😎", "🙄", "😴", "🤝", "💔", "🔥", "🫣", "😺", "🌹"];
 const TOPICS = ["أفلام 🎬", "ألعاب 🎮", "رياضة ⚽", "موسيقى 🎵", "كتب 📚", "أكل 🍔"];
 let replyTo = "";
@@ -299,6 +376,29 @@ const keep = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
 $("nick").value = saved("nick"); $("emoji").value = saved("emoji");
 $("nick").onchange = () => keep("nick", $("nick").value.trim());
 $("emoji").onchange = () => keep("emoji", $("emoji").value);
+const STYLES = [["", "عادي"], ["heart", "💗 قلب"], ["cloud", "☁️ غيمة"], ["star", "✨ نجمة"], ["cat", "🐱 قطة"], ["rainbow", "🌈 قوس"], ["dark", "🖤 غامق"]];
+let bubble = saved("bubble"); if (!STYLES.some(x => x[0] === bubble)) bubble = "";
+const QUIZ = [["شنو أكبر كوكب بالمجموعة الشمسية؟", ["المشتري", "زحل", "الأرض"], 0], ["كم قلب عند الأخطبوط؟", ["1", "3", "8"], 1], ["كم لون بقوس قزح؟", ["5", "9", "7"], 2], ["شنو عاصمة اليابان؟", ["طوكيو", "سيول", "بكين"], 0], ["أي معدن سائل بدرجة الحرارة العادية؟", ["الحديد", "الزئبق", "النحاس"], 1], ["شنو أكبر محيط بالعالم؟", ["الأطلسي", "الهندي", "الهادي"], 2], ["كم لاعب يلعب من كل فريق بكرة القدم داخل الملعب؟", ["11", "9", "13"], 0], ["منو رسم الموناليزا؟", ["فان گوخ", "دافنشي", "بيكاسو"], 1], ["شنو أصغر كوكب بالمجموعة الشمسية؟", ["المريخ", "الزهرة", "عطارد"], 2], ["شنو عاصمة مصر؟", ["القاهرة", "الاسكندرية", "الجيزة"], 0], ["كم ثانية بالدقيقة؟", ["100", "60", "30"], 1], ["شنو أكبر قارة بالعالم؟", ["أفريقيا", "أوروبا", "آسيا"], 2], ["أي كوكب يسمونه الكوكب الأحمر؟", ["المريخ", "عطارد", "نبتون"], 0], ["شنو أطول حيوان بالعالم؟", ["الفيل", "الزرافة", "الجمل"], 1], ["كم ضلع للمثلث؟", ["4", "5", "3"], 2], ["شنو أسرع حيوان بري؟", ["الفهد", "الأسد", "الحصان"], 0], ["H2O هي صيغة...", ["الملح", "الماء", "الهواء"], 1], ["أين تقع الأهرامات؟", ["العراق", "الأردن", "مصر"], 2], ["كم ساعة باليوم؟", ["24", "12", "48"], 0], ["شنو نهرين العراق الرئيسيين؟", ["النيل والفرات", "دجلة والفرات", "دجلة والنيل"], 1]];
+const SAMECATS = ["فاكهة", "لون", "حيوان", "مدينة", "أكلة", "مهنة", "لعبة", "دولة"];
+let quizLocal = { key: "", ans: [] };
+// سلسلة الأيام
+(() => {
+  const day = d => new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
+  let st = null; try { st = JSON.parse(saved("streak")); } catch (e) {}
+  const today = day(new Date()), yest = day(new Date(Date.now() - 864e5));
+  const n = st && st.d === today ? st.n : st && st.d === yest ? st.n + 1 : 1;
+  keep("streak", JSON.stringify({ d: today, n }));
+  $("streak").textContent = n >= 2 ? `🔥 ${n} أيام ورا بعض` : "🔥 اليوم الأول بسلسلتك";
+})();
+function notify() {
+  try {
+    if (!("Notification" in window) || Notification.permission !== "granted") return;
+    const opts = { body: "إلك رسالة جديدة 💬", tag: "sodfa-msg", icon: "icons/icon-192.png" };
+    if (navigator.serviceWorker) navigator.serviceWorker.ready.then(r => r.showNotification("صدفة", opts)).catch(() => {});
+    else new Notification("صدفة", opts);
+  } catch (e) {}
+}
+try { navigator.serviceWorker?.register("sw.js").catch(() => {}); } catch (e) {}
 const SIZES = ["16px", "19px", "22px"];
 let size = Math.max(0, SIZES.indexOf(saved("fs")));
 const applySize = () => document.documentElement.style.setProperty("--fs", SIZES[size]);
@@ -349,7 +449,7 @@ function setReply(text) {
   $("replytext").textContent = replyTo ? "↩️ ترد على: " + replyTo : "";
 }
 
-const locks = ["text", "send", "sticker", "ice", "playwyr", "playxo", "playrps", "playword", "playtol"];
+const locks = ["text", "send", "sticker", "ice", "playwyr", "playxo", "playrps", "playword", "playtol", "playstory", "playquiz", "playsame", "style", "photo"];
 
 // كشف الحسابات: ما تشوف حساب الغريب إلا إذا انت هم دزيت حسابك (القواعد تفرض هذا)
 function offerReveal(id) {
@@ -421,6 +521,7 @@ function startClock(id) {
 }
 
 function showPartner(p) {
+  if (p) partnerProfile = p;
   if (!live || !p) return;
   let name = String(p.name || "").slice(0, 20);
   if (linkPattern.test(name)) name = "";
@@ -451,6 +552,7 @@ function paintReacts() {
 
 function pickReaction(div) {
   const old = $("chat").querySelector(".picker");
+  if (div.classList.contains("deleted")) return;
   const same = old && old.previousSibling === div;
   old?.remove();
   if (same || !live) return;
@@ -469,6 +571,12 @@ function pickReaction(div) {
   back.type = "button"; back.textContent = "↩️";
   back.onclick = () => { row.remove(); setReply(div.dataset.text); $("text").focus(); };
   row.append(back);
+  if (div.classList.contains("me")) {
+    const del = document.createElement("button");
+    del.type = "button"; del.textContent = "🗑️";
+    del.onclick = () => { row.remove(); set(ref(db, `rooms/${room}/messages/${div.dataset.key}/del`), true).catch(() => hint("⚠️ الحذف يحتاج قواعد Firebase الجديدة")); };
+    row.append(del);
+  }
   div.after(row);
 }
 
@@ -483,7 +591,7 @@ function radar(on) {
 
 function controls(chatting, active) {
   locks.forEach(x => $(x).disabled = !chatting);
-  if (!chatting) { $("stickers").hidden = $("revealbox").hidden = true; setReply(""); }
+  if (!chatting) { $("stickers").hidden = $("styles").hidden = $("revealbox").hidden = $("imgbox").hidden = true; setReply(""); }
   live = chatting;
   if (!chatting) stopClock();
   if (!chatting) { $("typing").hidden = true; $("game").hidden = true; }
@@ -503,8 +611,11 @@ async function leave() {
   stopClock();
   clockTimer = null;
   reacts = {};
+  clearTimeout(awayTimer);
+  imgMine = imgTheirs = imgOn = false; sentImgs = 0;
+  keep("active_" + me, "");
   setReply("");
-  $("revealbox").hidden = $("stickers").hidden = true;
+  $("revealbox").hidden = $("imgbox").hidden = $("stickers").hidden = $("styles").hidden = true;
   live = false;
   const oldRoom = room, wasWaiting = waiting;
   room = null;
@@ -603,6 +714,9 @@ const needRules = () => hint("⚠️ الألعاب تحتاج قواعد Fireba
 const saveGame = value => set(ref(db, `rooms/${room}/game`), value).catch(needRules);
 const newXO = () => saveGame({ type: "xo", board: "---------", turn: me, x: me });
 const newRPS = () => saveGame({ type: "rps" });
+const newStory = () => saveGame({ type: "story", w: "", turn: me });
+const newQuiz = () => saveGame({ type: "quiz", qs: [...QUIZ.keys()].sort(() => Math.random() - 0.5).slice(0, 5).join(",") });
+const newSame = () => saveGame({ type: "same", cat: Math.floor(Math.random() * SAMECATS.length) });
 const newWYR = () => saveGame({ type: "wyr", q: Math.floor(Math.random() * WYR.length) });
 
 function el(tag, text, onclick) {
@@ -721,6 +835,51 @@ function renderGame(g) {
       bar.append(el("button", "جولة ثانية 🔄", askTol));
     }
   }
+  if (g.type === "story") {
+    const words = String(g.w || "").split(" ").filter(Boolean), over = g.done === true || words.length >= 20;
+    box.append(el("b", "كلمة بكلمة 📖"), el("div", words.join(" ") || "ابدوا القصة بأي كلمة"));
+    if (!over) {
+      if (g.turn === me) box.append(wordForm([["كلمتك (وحدة بس)", 15]], "أضف", ([w]) => saveGame({ ...game, w: words.concat(w.split(/\s+/)[0]).join(" "), turn: partnerId })));
+      else box.append(el("div", "دور الغريب..."));
+      bar.append(el("button", "انتهت القصة ✅", () => saveGame({ ...game, done: true })));
+    } else bar.append(el("button", "قصة جديدة 🔄", newStory));
+  }
+  if (g.type === "quiz") {
+    const qs = String(g.qs || "").split(",").map(Number).filter(i => QUIZ[i]), a = g.a || {};
+    box.append(el("b", "تحدي الأسئلة 🧠"));
+    const score = str => [...String(str)].filter((c, i) => QUIZ[qs[i]] && Number(c) === QUIZ[qs[i]][2]).length;
+    if (qs.length < 5) { /* بيانات ناقصة */ }
+    else if (a[me] && a[partnerId]) {
+      const x = score(a[me]), y = score(a[partnerId]);
+      box.append(el("b", x > y ? "🎉 فزت!" : x < y ? "😅 الغريب فاز" : "🤝 تعادل"), el("div", `نتيجتك ${x}/5  |  الغريب ${y}/5`));
+      bar.append(el("button", "أسئلة ثانية 🔄", newQuiz));
+    } else if (a[me]) box.append(el("div", "خلصت! ننتظر الغريب..."));
+    else {
+      if (quizLocal.key !== g.qs) quizLocal = { key: g.qs, ans: [] };
+      const i = quizLocal.ans.length, q = QUIZ[qs[i]];
+      if (q) {
+        box.append(el("div", `(${i + 1}/5) ${q[0]}`));
+        q[1].forEach((opt, k) => {
+          const b = el("button", opt, () => {
+            quizLocal.ans.push(k);
+            if (quizLocal.ans.length === 5) set(ref(db, `rooms/${room}/game/a/${me}`), quizLocal.ans.join("")).catch(needRules);
+            else renderGame(game);
+          });
+          b.className = "gray";
+          box.append(b);
+        });
+      }
+    }
+  }
+  if (g.type === "same") {
+    const c = g.c || {}, mine = c[me], theirs = c[partnerId];
+    box.append(el("b", "نفس الشي؟ 🤝"), el("div", "اكتب أول " + (SAMECATS[g.cat] || "شي") + " يخطر ببالك"));
+    if (mine && theirs) {
+      box.append(el("div", `أنت: ${mine}  |  الغريب: ${theirs}`), el("b", norm(mine) === norm(theirs) ? "🎉 نفس الشي! توافقتوا" : "🙈 مختلفين، جولة ثانية؟"));
+      bar.append(el("button", "جولة ثانية 🔄", newSame));
+    } else if (mine) box.append(el("div", "ننتظر الغريب..."));
+    else box.append(wordForm([["اكتب هنا", 15]], "أرسل", ([w]) => set(ref(db, `rooms/${room}/game/c/${me}`), w.slice(0, 15)).catch(needRules)));
+  }
   if (g.type === "wyr") {
     const q = WYR[g.q] || WYR[0], mine = g.c && g.c[me], theirs = g.c && g.c[partnerId];
     box.append(el("b", "لو خيروك 🤔"));
@@ -738,30 +897,96 @@ function renderGame(g) {
   box.append(bar);
 }
 
+const validStyle = k => STYLES.some(x => x[0] === k && k);
+const keepActive = id => keep("active_" + me, JSON.stringify({ id, p: partnerId, at: Date.now() }));
+
+function paintMsg(div, m) {
+  div.className = "msg" + (m.from === me ? " me" : "");
+  div.replaceChildren();
+  if (m.del) { div.classList.add("deleted"); div.textContent = "🗑️ انحذفت رسالة"; return; }
+  if (typeof m.img === "string" && m.img.startsWith("data:image/jpeg;base64,") && m.img.length <= 140000) {
+    const im = new Image();
+    im.src = m.img; im.alt = "صورة";
+    if (m.from !== me) im.className = "blur";
+    im.onclick = ev => { ev.stopPropagation(); im.classList.toggle("blur"); };
+    div.classList.add("photo");
+    div.append(im);
+    if (m.from !== me) { const n = el("span", "اضغط على الصورة للعرض. إذا مزعجة اضغط إبلاغ 🚩"); n.className = "imgnote"; div.append(n); }
+    return;
+  }
+  div.textContent = m.text;
+  if (STICKERS.includes(m.text)) div.classList.add("sticker");
+  else if (validStyle(m.st)) div.classList.add("st-" + m.st);
+  if (m.re) { const q = el("span", String(m.re).slice(0, 60)); q.className = "q"; div.prepend(q); }
+}
+
+function paintImg() {
+  const box = $("imgbox");
+  if (!live) { box.hidden = true; return; }
+  if (imgMine && imgTheirs) {
+    box.hidden = true;
+    if (!imgOn) { imgOn = true; hint("📷 الصور مفعّلة بينكم. تبين مضبّبة لحد ما تضغط عليها"); }
+    return;
+  }
+  if (imgTheirs && !imgMine) {
+    const bar = el("div"); bar.className = "row"; bar.style.justifyContent = "center";
+    const no = el("button", "لا", () => box.hidden = true); no.className = "gray";
+    bar.append(el("button", "نسمح ✅", allowImg), no);
+    box.replaceChildren(el("b", "📷 الغريب يريد يتبادل صور"), el("div", "الصور تبين مضبّبة وما تنفتح إلا إذا ضغطت عليها"), bar);
+    box.hidden = false;
+  } else box.hidden = true;
+}
+const allowImg = () => set(ref(db, `rooms/${room}/imgok/${me}`), partnerId).catch(() => hint("⚠️ الصور تحتاج قواعد Firebase الجديدة"));
+
 async function connect(id, mine) {
-  if (mine !== session) return;
-  await onDisconnect(ref(db, `rooms/${id}/left`)).set(true);
   if (mine !== session) return;
   radar(false);
   status("متصل ويا شخص غريب. سلّم عليه 👋");
   beep();
   controls(true, true);
   hint("❓ سؤال اليوم: " + qotd);
+  keepActive(id);
+  // إذا انقطع النت نخلي الغريب ينتظرنا 25 ثانية قبل ما نعتبرنا طلعنا
+  subs.push(onValue(ref(db, ".info/connected"), snap => {
+    if (!snap.val()) return;
+    const a = ref(db, `rooms/${id}/away/${me}`);
+    onDisconnect(a).set(true).then(() => set(a, null)).catch(() => {});
+  }));
+  subs.push(onValue(ref(db, `rooms/${id}/away/${partnerId}`), snap => {
+    clearTimeout(awayTimer);
+    if (snap.val() === true) {
+      status("الطرف الثاني انقطع، ننتظره...");
+      awayTimer = setTimeout(() => {
+        if (mine !== session || !live) return;
+        status("الطرف الثاني طلع من المحادثة. تگدر تقيّمه من 👍 👎 فوگ.");
+        keep("active_" + me, "");
+        controls(false, true);
+        $("report").disabled = false;
+      }, 25000);
+    } else if (live) showPartner(partnerProfile);
+  }, () => {}));
   subs.push(onChildAdded(ref(db, `rooms/${id}/messages`), snap => {
     const m = snap.val();
     const div = document.createElement("div");
-    div.className = "msg" + (m.from === me ? " me" : "");
-    div.textContent = m.text;
     div.dataset.key = snap.key;
-    div.dataset.text = m.text;
-    if (STICKERS.includes(m.text)) div.classList.add("sticker");
-    if (m.re) { const q = el("span", String(m.re).slice(0, 60)); q.className = "q"; div.prepend(q); }
+    div.dataset.text = m.img ? "📷 صورة" : m.text;
+    paintMsg(div, m);
     div.onclick = () => pickReaction(div);
     $("chat").append(div);
     paintReacts();
     $("chat").scrollTop = $("chat").scrollHeight;
-    if (m.from !== me) { beep(); if (!muted) navigator.vibrate?.(80); }
+    keepActive(id);
+    if (m.from !== me) { beep(); if (!muted) navigator.vibrate?.(80); if (document.hidden) notify(); }
   }));
+  subs.push(onChildChanged(ref(db, `rooms/${id}/messages`), snap => {
+    const div = [...$("chat").querySelectorAll(".msg")].find(x => x.dataset.key === snap.key);
+    if (div) paintMsg(div, snap.val());
+  }));
+  subs.push(onValue(ref(db, `rooms/${id}/imgok`), snap => {
+    const v = snap.val() || {};
+    imgMine = !!v[me]; imgTheirs = !!v[partnerId];
+    paintImg();
+  }, () => {}));
   clockTimer = null;
   set(ref(db, `rooms/${id}/profile/${me}`), { name: $("nick").value.trim().slice(0, 20), emoji: $("emoji").value, int: mineTopics.join(","), mood }).catch(() => {});
   subs.push(onValue(ref(db, `rooms/${id}/profile/${partnerId}`), snap => showPartner(snap.val()), () => {}));
@@ -772,6 +997,8 @@ async function connect(id, mine) {
   onDisconnect(ref(db, `rooms/${id}/typing/${me}`)).remove().catch(() => {});
   subs.push(onValue(ref(db, `rooms/${id}/left`), snap => {
     if (!snap.val()) return;
+    clearTimeout(awayTimer);
+    keep("active_" + me, "");
     status("الطرف الثاني طلع من المحادثة. تگدر تقيّمه من 👍 👎 فوگ.");
     controls(false, true);
     $("report").disabled = false;
@@ -780,6 +1007,7 @@ async function connect(id, mine) {
 
 function send(text) {
   const msg = { from: me, text };
+  if (bubble && !STICKERS.includes(text)) msg.st = bubble;
   if (replyTo && !linkPattern.test(replyTo)) msg.re = replyTo;
   push(ref(db, `rooms/${room}/messages`), msg).catch?.(() => hint("⚠️ ما انرسلت"));
   setReply("");
@@ -799,6 +1027,7 @@ function unlockSound() {
 }
 $("start").onclick = () => {
   unlockSound();
+  try { if ("Notification" in window && Notification.permission === "default") Notification.requestPermission(); } catch (e) {}
   if (!agreed) { $("gate").hidden = false; return; }
   start();
 };
@@ -827,8 +1056,38 @@ $("playrps").onclick = () => room && newRPS();
 $("playwyr").onclick = () => room && newWYR();
 $("playword").onclick = () => room && askWord();
 $("playtol").onclick = () => room && askTol();
+$("playstory").onclick = () => room && newStory();
+$("playquiz").onclick = () => room && newQuiz();
+$("playsame").onclick = () => room && newSame();
+STYLES.forEach(([k, label]) => {
+  const b = el("button", label, () => {
+    bubble = k; keep("bubble", k);
+    [...$("styles").children].forEach(x => x.classList.toggle("on", x === b));
+    $("styles").hidden = true;
+    hint(k ? "🎀 اخترت شكل: " + label : "🎀 رجع الشكل العادي");
+  });
+  b.className = "gray" + (bubble === k ? " on" : "");
+  $("styles").append(b);
+});
+$("style").onclick = () => { $("styles").hidden = !$("styles").hidden; $("stickers").hidden = true; };
+$("photo").onclick = () => {
+  if (!room || !live) return;
+  if (imgMine && imgTheirs) return $("photofile").click();
+  if (imgMine) return hint("📷 ننتظر موافقة الغريب على الصور");
+  allowImg();
+  hint("📷 طلبت تفعيل الصور، ننتظر موافقة الغريب");
+};
+$("photofile").onchange = async e => {
+  const f = e.target.files[0]; e.target.value = "";
+  if (!f || !room || !live || !(imgMine && imgTheirs)) return;
+  if (sentImgs >= 15) return hint("وصلت الحد الأعلى للصور بهذي المحادثة");
+  const img = await window.shrinkImage(f, 800, 130000);
+  if (!img) return hint("⚠️ ما گدرنا نجهز الصورة");
+  sentImgs++;
+  push(ref(db, `rooms/${room}/messages`), { from: me, text: "📷", img }).catch?.(() => hint("⚠️ ما انرسلت الصورة"));
+};
 $("noreply").onclick = () => setReply("");
-$("sticker").onclick = () => $("stickers").hidden = !$("stickers").hidden;
+$("sticker").onclick = () => { $("stickers").hidden = !$("stickers").hidden; $("styles").hidden = true; };
 STICKERS.forEach(x => {
   const b = el("button", x, () => { $("stickers").hidden = true; if (room && live) send(x); });
   b.className = "gray";
@@ -861,6 +1120,23 @@ $("reasons").onclick = async e => {
   show(false);
 };
 
+// رجوع لنفس المحادثة إذا انقطعت أو سكّرت الصفحة بالغلط
+async function resume() {
+  try {
+    const s = JSON.parse(saved("active_" + me) || "null");
+    if (!s || Date.now() - s.at > 15 * 60e3) return keep("active_" + me, "");
+    const users = (await get(ref(db, `rooms/${s.id}/users`))).val() || {};
+    const left = (await get(ref(db, `rooms/${s.id}/left`))).val();
+    if (!users[me] || !users[s.p] || left === true) return keep("active_" + me, "");
+    session++;
+    room = s.id; partnerId = s.p;
+    $("chat").replaceChildren();
+    show(true);
+    await connect(room, session);
+    hint("🔄 رجعناك لمحادثتك");
+  } catch (e) {}
+}
+
 try {
   const app = initializeApp(firebaseConfig);
   const auth = getAuth(app);
@@ -880,6 +1156,7 @@ try {
       const here = ref(db, `presence/${me}`);
       onDisconnect(here).remove().then(() => set(here, true)).catch(() => {});
     });
+    resume();
     onValue(ref(db, "presence"), snap => {
       const n = Object.keys(snap.val() || {}).length;
       $("online").hidden = n < ONLINE_MIN;
