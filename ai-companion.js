@@ -2,7 +2,9 @@
 // يشتغل بس إذا انتظر المستخدم 12 ثانية وماكو أحد متصل، ودائماً يتعرّف على نفسه كروبوت.
 // الكود هنا ما يلمس Firebase أبداً: المحادثة محلية عند المستخدم، والرد يجي من Pollinations (خدمة ذكاء اصطناعي مجانية بدون مفتاح).
 
-export const AI_URL = "https://text.pollinations.ai/";
+export const AI_URL = "https://gen.pollinations.ai/v1/chat/completions";
+// المفتاح العام (pk_) من حسابك بـ Pollinations. يظهر لأي أحد يفتح الموقع، فلا تحط هنا مفتاح سري (sk_) أبداً.
+const POLLINATIONS_PK = "pk_1LS2yiGf8MQCAYsh";
 export const BOT_NAME = "مساعد صدفة الذكي";
 export const BOT_AFTER_MS = 12000;   // مؤقت البحث قبل ما يطلع المساعد
 const SWITCH_SECONDS = 15;            // وقت الانتقال التلقائي لما يتوفر شخص حقيقي
@@ -28,7 +30,6 @@ const WORDS = [["مدرسة", "مكان"], ["تفاحة", "فاكهة"], ["قه�
 const LINES = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
 const HANDS = { r: "✊", p: "✋", s: "✌️" };
 const pick = a => a[Math.floor(Math.random() * a.length)];
-const FAIL = "النت ضعيف عندي هسه، عيد كلامك 🙏";
 const wait = ms => new Promise(r => setTimeout(r, ms));
 
 export function createCompanion(ctx) {
@@ -64,19 +65,32 @@ export function createCompanion(ctx) {
     history.push({ role: "assistant", content: text });
     beep();
   }
+  // يرجع { text } أو { error } حتى نعرف سبب الفشل بدل جملة ثابتة
   async function ask() {
     const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 15000);
     try {
       const r = await fetch(AI_URL, {
-        method: "POST", headers: { "Content-Type": "application/json" }, signal: ctl.signal,
+        method: "POST", signal: ctl.signal,
+        headers: { "Content-Type": "application/json", "Authorization": `Bearer ${POLLINATIONS_PK}` },
         body: JSON.stringify({
+          model: "openai",
           messages: [{ role: "system", content: buildSystemPrompt(getTopics()) }, ...history.slice(-KEEP_HISTORY)],
-          model: "openai", jsonMode: false,
+          max_tokens: 80,
         }),
       });
-      if (!r.ok) return "";
-      return clean(await r.text());
-    } catch (e) { return ""; } finally { clearTimeout(timer); }
+      if (!r.ok) {
+        const body = await r.text().catch(() => "");
+        console.error("Pollinations error", r.status, body);
+        return { error: `خطأ ${r.status}` };
+      }
+      const data = await r.json();
+      const text = clean(data.choices?.[0]?.message?.content);
+      if (!text) { console.error("Pollinations: empty or filtered reply", data); return { error: "رد فارغ" }; }
+      return { text };
+    } catch (err) {
+      console.error("Pollinations request failed:", err);
+      return { error: err.name === "AbortError" ? "انتهى الوقت" : "ما وصلنا للخدمة" };
+    } finally { clearTimeout(timer); }
   }
 // يرد على آخر شي صار (رسالة من المستخدم أو حدث لعبة)
   async function respond() {
@@ -87,10 +101,10 @@ export function createCompanion(ctx) {
       do {
         dirty = false;
         setTyping(true);
-        const [reply] = await Promise.all([ask(), wait(600 + Math.random() * 800)]);
+        const [res] = await Promise.all([ask(), wait(600 + Math.random() * 800)]);
         setTyping(false);
         if (my !== token || !active) return;
-        if (reply) await botSay(reply, true); else line(FAIL, "bot");
+        if (res.text) await botSay(res.text, true); else line(`⚠️ المساعد ما گدر يرد (${res.error})`, "bot");
       } while (dirty && my === token && active);
     } finally { busy = false; setTyping(false); }
   }
