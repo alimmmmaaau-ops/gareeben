@@ -220,6 +220,7 @@
     <button id="start" disabled>ابدأ</button>
     <div class="row"><button id="bottlebtn" class="gray" type="button">🍾 رسالة بزجاجة</button><button id="groupbtn" class="gray" type="button">🌌 غرفة الليل</button></div>
     <button id="wallbtn" class="gray" type="button">🤫 حائط الاعترافات</button>
+    <button id="alertbtn" class="gray" type="button">🔔 نبهني لما يدخل أحد</button>
     <button id="share" class="gray" type="button">شارك الموقع 🔗</button>
     <div class="row"><button type="button" class="gray themebtn">🎨 الثيم</button><button type="button" class="gray fontbtn">🔠 الخط</button><button id="langbtn" type="button" class="gray">🌍 English</button></div>
     <a href="privacy.html">القوانين والخصوصية</a>
@@ -435,14 +436,16 @@ let quizLocal = { key: "", ans: [] };
   keep("streak", JSON.stringify({ d: today, n }));
   $("streak").textContent = n >= 2 ? `🔥 ${n} أيام ورا بعض` : "🔥 اليوم الأول بسلسلتك";
 })();
-function notify() {
+function notify(text = "إلك رسالة جديدة 💬", tag = "sodfa-msg") {
   try {
     if (!("Notification" in window) || Notification.permission !== "granted") return;
-    const opts = { body: tr("إلك رسالة جديدة 💬"), tag: "sodfa-msg", icon: "icons/icon-192.png" };
-    if (navigator.serviceWorker) navigator.serviceWorker.ready.then(r => r.showNotification("صدفة", opts)).catch(() => {});
-    else new Notification("صدفة", opts);
+    const opts = { body: tr(text), tag, icon: "icons/icon-192.png" };
+    const plain = () => { try { new Notification(tr("صدفة"), opts); } catch (e) {} };
+    if (navigator.serviceWorker) navigator.serviceWorker.getRegistration().then(r => r ? r.showNotification(tr("صدفة"), opts) : plain()).catch(plain);
+    else plain();
   } catch (e) {}
 }
+let alertOn = saved("alert") === "1", lastOthers = null, lastAlert = 0;
 try { navigator.serviceWorker?.register("sw.js").catch(() => {}); } catch (e) {}
 const SIZES = ["16px", "19px", "22px"];
 let size = Math.max(0, SIZES.indexOf(saved("fs")));
@@ -1058,6 +1061,7 @@ async function connect(id, mine) {
   radar(false);
   status("متصل ويا شخص غريب. سلّم عليه 👋");
   beep();
+  if (document.hidden) notify("🎉 دخل شخص وتطابقتوا! ارجع للمحادثة", "sodfa-match");
   controls(true, true);
   hint("❓ سؤال اليوم: " + qotd);
   keepActive(id);
@@ -1363,6 +1367,18 @@ async function wallOpen(note = "") {
 }
 $("wallbtn").onclick = () => { afterAgree = wallOpen; agreed ? wallOpen() : $("gate").hidden = false; };
 
+const paintAlert = () => $("alertbtn").textContent = alertOn ? "🔔 التنبيه شغّال ✅" : "🔔 نبهني لما يدخل أحد";
+paintAlert();
+$("alertbtn").onclick = async () => {
+  if (!alertOn) {
+    let p = "denied";
+    try { p = "Notification" in window ? (Notification.permission === "default" ? await Notification.requestPermission() : Notification.permission) : "denied"; } catch (e) {}
+    if (p !== "granted") return status("🔕 فعّل الإشعارات للموقع من إعدادات المتصفح حتى يشتغل التنبيه");
+    alertOn = true; status("🔔 راح يوصلك إشعار لما يدخل أحد (والصفحة مفتوحة بالخلفية)");
+  } else { alertOn = false; status(""); }
+  keep("alert", alertOn ? "1" : "0");
+  paintAlert();
+};
 $("bottlebtn").onclick = () => { afterAgree = bottleHome; agreed ? bottleHome() : $("gate").hidden = false; };
 $("groupbtn").onclick = () => { unlockSound(); afterAgree = joinGroup; agreed ? joinGroup() : $("gate").hidden = false; };
 
@@ -1502,6 +1518,12 @@ try {
     bottleBadge();
     onValue(ref(db, "presence"), snap => {
       const n = Object.keys(snap.val() || {}).length;
+      const others = Object.keys(snap.val() || {}).filter(u => u !== me).length;
+      if (alertOn && document.hidden && !live && lastOthers === 0 && others > 0 && Date.now() - lastAlert > 10 * 60e3) {
+        lastAlert = Date.now();
+        notify("👋 فيه ناس دخلت صدفة هسه!", "sodfa-online");
+      }
+      lastOthers = others;
       $("online").hidden = n < ONLINE_MIN;
       $("online").textContent = `🟢 ${n} متصلين هسه`;
     }, () => {});
