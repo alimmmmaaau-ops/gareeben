@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>صدفة | دردشة عشوائية مجهولة عراقية وعربية</title>
 <meta name="google-site-verification" content="3uIqwXBzcmuE9KU3sJsAv0qhH4ouh6rilCqQU6bKL90" />
+<script src="en.js"></script>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
@@ -88,12 +89,19 @@
   select { font: inherit; font-size: 18px; border-radius: 12px; border: 1px solid var(--line); background: var(--deep); color: var(--text); padding: 0 8px; }
   a { color: var(--accent); }
   .games { display: grid; gap: 6px; }
+  [dir="ltr"] .msg { align-self: flex-start; }
+  [dir="ltr"] .msg.me { align-self: flex-end; }
+  [dir="ltr"] .msg.sticker { align-self: flex-start; }
+  [dir="ltr"] .msg.me.sticker { align-self: flex-end; }
 
-  #reasons, #bottle { position: fixed; inset: 0; z-index: 9; background: #000a; display: flex; align-items: center; justify-content: center; padding: 24px; }
-  #bottle > div { max-height: 88dvh; overflow-y: auto; }
-  #bottle input { width: 100%; }
-  #bottle .box { background: var(--deep); border-radius: 12px; padding: 10px; text-align: start; overflow-wrap: anywhere; }
-  #reasons div, #bottle > div { width: 100%; max-width: 340px; background: var(--card); border-radius: 18px; padding: 18px; display: flex; flex-direction: column; gap: 8px; text-align: center; }
+  #reasons, #bottle, #wall { position: fixed; inset: 0; z-index: 9; background: #000a; display: flex; align-items: center; justify-content: center; padding: 24px; }
+  #bottle > div, #wall > div { max-height: 88dvh; overflow-y: auto; }
+  #bottle input, #wall input { width: 100%; }
+  #wall .reacts { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; margin-top: 6px; }
+  #wall .reacts button { padding: 3px 9px; font-size: 14px; }
+  #wall .reacts button.on { outline: 2px solid var(--accent); }
+  #bottle .box, #wall .box { background: var(--deep); border-radius: 12px; padding: 10px; text-align: start; overflow-wrap: anywhere; }
+  #reasons div, #bottle > div, #wall > div { width: 100%; max-width: 340px; background: var(--card); border-radius: 18px; padding: 18px; display: flex; flex-direction: column; gap: 8px; text-align: center; }
   #timebox { background: var(--card); border: 1px solid var(--accent); border-radius: 14px; padding: 10px; text-align: center; display: flex; flex-direction: column; gap: 8px; }
   #clock { font-size: 13px; color: var(--muted); text-align: center; }
   .chips { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; max-width: 340px; }
@@ -180,6 +188,7 @@
   </div>
 </section>
 <section id="bottle" hidden><div></div></section>
+<section id="wall" hidden><div></div></section>
 <section id="reasons" hidden>
   <div>
     <b>شنو سبب الإبلاغ؟</b>
@@ -210,8 +219,9 @@
     <div id="streak" class="sub"></div>
     <button id="start" disabled>ابدأ</button>
     <div class="row"><button id="bottlebtn" class="gray" type="button">🍾 رسالة بزجاجة</button><button id="groupbtn" class="gray" type="button">🌌 غرفة الليل</button></div>
+    <button id="wallbtn" class="gray" type="button">🤫 حائط الاعترافات</button>
     <button id="share" class="gray" type="button">شارك الموقع 🔗</button>
-    <div class="row"><button type="button" class="gray themebtn">🎨 الثيم</button><button type="button" class="gray fontbtn">🔠 الخط</button></div>
+    <div class="row"><button type="button" class="gray themebtn">🎨 الثيم</button><button type="button" class="gray fontbtn">🔠 الخط</button><button id="langbtn" type="button" class="gray">🌍 English</button></div>
     <a href="privacy.html">القوانين والخصوصية</a>
     <button id="install" type="button" class="gray" hidden>📲 ثبّت التطبيق</button>
     <div id="online" class="sub" hidden></div>
@@ -349,6 +359,7 @@ const firebaseConfig = {
 // ===============================================
 
 const $ = id => document.getElementById(id);
+const tr = window.tr || (s => s);
 const cv = $("canvas"), cx = cv.getContext("2d");
 let db, me, partnerId = null, room = null, waiting = false, session = 0, subs = [];
 let banned = false, typingOn = false, game = null;
@@ -427,7 +438,7 @@ let quizLocal = { key: "", ans: [] };
 function notify() {
   try {
     if (!("Notification" in window) || Notification.permission !== "granted") return;
-    const opts = { body: "إلك رسالة جديدة 💬", tag: "sodfa-msg", icon: "icons/icon-192.png" };
+    const opts = { body: tr("إلك رسالة جديدة 💬"), tag: "sodfa-msg", icon: "icons/icon-192.png" };
     if (navigator.serviceWorker) navigator.serviceWorker.ready.then(r => r.showNotification("صدفة", opts)).catch(() => {});
     else new Notification("صدفة", opts);
   } catch (e) {}
@@ -453,11 +464,11 @@ TOPICS.forEach(t => {
 
 MOODS.forEach(m => {
   const b = document.createElement("button");
-  b.type = "button"; b.textContent = m;
+  b.type = "button"; b.textContent = m; b.dataset.v = m;
   b.className = "gray" + (mood === m ? " on" : "");
   b.onclick = () => {
     mood = mood === m ? "" : m;
-    [...$("moods").children].forEach(x => x.classList.toggle("on", x.textContent === mood));
+    [...$("moods").children].forEach(x => x.classList.toggle("on", x.dataset.v === mood));
     keep("mood", mood);
   };
   $("moods").append(b);
@@ -1299,6 +1310,59 @@ $("gform").onsubmit = e => {
   $("gtext").value = "";
 };
 $("gleave").onclick = leaveGroup;
+
+// ---- حائط الاعترافات 🤫 ----
+const WALL_REACTS = ["❤️", "😂", "😮", "🤗", "😢"];
+function wallBox(...nodes) { $("wall").firstElementChild.replaceChildren(...nodes); $("wall").hidden = false; }
+async function wallOpen(note = "") {
+  const input = document.createElement("input");
+  input.maxLength = 200; input.placeholder = "اكتب اعترافك المجهول...";
+  const msg = el("div", note); msg.className = "hint";
+  const list = [];
+  let all = {};
+  try { all = (await get(query(ref(db, "wall"), limitToLast(40)))).val() || {}; } catch (e) { msg.textContent = "⚠️ ما گدرنا نحمّل الحائط. تأكد من قواعد Firebase الجديدة."; }
+  const hidden = listGet("whide");
+  Object.keys(all).sort().reverse().filter(id => !hidden.includes(id)).forEach(id => {
+    const w = all[id], card = el("div"); card.className = "box";
+    card.append(document.createTextNode(String(w.text).slice(0, 200)));
+    const bar = el("div"); bar.className = "reacts";
+    const mineR = w.r && w.r[me];
+    WALL_REACTS.forEach(e => {
+      const n = Object.values(w.r || {}).filter(x => x === e).length;
+      const b = el("button", e + (n ? " " + n : ""), async () => {
+        try { await set(ref(db, `wall/${id}/r/${me}`), mineR === e ? null : e); } catch (err) {}
+        wallOpen();
+      });
+      b.className = "gray" + (mineR === e ? " on" : "");
+      bar.append(b);
+    });
+    bar.append(gray(el("button", "🚩", async () => {
+      if (!confirm("تبلّغ عن هذا الاعتراف؟")) return;
+      try { await set(ref(db, `wreports/${id}/${me}`), { about: w.from, text: String(w.text).slice(0, 200) }); } catch (err) {}
+      keep("whide", JSON.stringify([...listGet("whide"), id].slice(-200)));
+      wallOpen("وصل الإبلاغ وانخفى الاعتراف عندك.");
+    })));
+    card.append(bar);
+    list.push(card);
+  });
+  wallBox(el("b", "🤫 حائط الاعترافات"), el("div", "اكتب اعتراف قصير بدون اسم. الناس تتفاعل عليه بإيموجي."), input,
+    el("button", "انشر 🤫", async () => {
+      const text = input.value.trim();
+      if (!text) return input.focus();
+      if (linkPattern.test(text)) return wallOpen("🚫 الروابط ممنوعة");
+      let c = {}; try { c = JSON.parse(saved("wcount")) || {}; } catch (e) {}
+      const n = c.d === todayKey() ? c.n : 0;
+      if (n >= 2) return wallOpen("وصلت الحد اليومي (اعترافين). ارجع باجر 🌙");
+      try {
+        await set(ref(db, "wall/" + push(ref(db, "wall")).key), { from: me, text, at: gotNow() });
+        keep("wcount", JSON.stringify({ d: todayKey(), n: n + 1 }));
+        wallOpen("✅ اننشر اعترافك");
+      } catch (e) { wallOpen("⚠️ ما انرسل. تأكد من قواعد Firebase الجديدة."); }
+    }), msg, ...(list.length ? list : [el("div", "ماكو اعترافات بعد. كون أول واحد!")]),
+    gray(el("button", "إغلاق", () => $("wall").hidden = true)));
+}
+$("wallbtn").onclick = () => { afterAgree = wallOpen; agreed ? wallOpen() : $("gate").hidden = false; };
+
 $("bottlebtn").onclick = () => { afterAgree = bottleHome; agreed ? bottleHome() : $("gate").hidden = false; };
 $("groupbtn").onclick = () => { unlockSound(); afterAgree = joinGroup; agreed ? joinGroup() : $("gate").hidden = false; };
 
@@ -1373,13 +1437,13 @@ STICKERS.forEach(x => {
 });
 $("ice").onclick = () => {
   if (!room) return;
-  const q = "🎲 " + questions[Math.floor(Math.random() * questions.length)];
+  const q = "🎲 " + tr(questions[Math.floor(Math.random() * questions.length)]);
   push(ref(db, `rooms/${room}/messages`), { from: me, text: q });
 };
 $("share").onclick = async () => {
   const url = location.href.split("#")[0];
   try {
-    if (navigator.share) await navigator.share({ title: "صدفة", text: "خليك لغز 🎭", url });
+    if (navigator.share) await navigator.share({ title: tr("صدفة"), text: tr("خليك لغز 🎭"), url });
     else { await navigator.clipboard.writeText(url); status("انتسخ الرابط ✅"); }
   } catch (e) {}
 };

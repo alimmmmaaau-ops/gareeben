@@ -20,6 +20,8 @@ small,code{color:#94a3b8}
   <h2>البلاغات (<span id="count">0</span>)</h2><div id="reports"></div>
   <h2>زجاجات مبلّغ عنها 🍾</h2><div id="breps"></div>
   <h2>بلاغات غرفة الليل 🌌</h2><div id="greps"></div>
+  <h2>بلاغات الاعترافات 🤫</h2><div id="wreps"></div>
+  <h2>آخر الاعترافات</h2><div id="wall"></div>
   <h2>التقييمات 👎</h2><div id="rates"></div>
   <h2>المحظورين</h2><div id="bans"></div>
   <h2>التنظيف</h2>
@@ -42,7 +44,7 @@ const WHY = { abuse: "إساءة", blackmail: "ابتزاز", minor: "قاصر",
 // كل النصوص تنحط بـ textContent حتى ما ينفذ أي كود يكتبه المستخدمين
 const el = (tag, text, cls) => { const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; };
 const button = (text, fn, cls) => { const b = el("button", text, cls); b.onclick = async () => { try { await fn(); } catch (e) { alert("ما صار، تأكد من القواعد"); } }; return b; };
-let db, reports = {}, bans = {}, turn = 0, ratings = {}, breps = {}, greps = {};
+let db, reports = {}, bans = {}, turn = 0, ratings = {}, breps = {}, greps = {}, wreps = {}, wall = {};
 
 async function draw() {
   const mine = ++turn, cards = [];
@@ -112,6 +114,20 @@ async function draw() {
     }
   }
   $("greps").replaceChildren(...(gcards.length ? gcards : [el("p", "ماكو")]));
+  const wcards = Object.entries(wreps).map(([id, byUser]) => Object.entries(byUser).map(([from, r]) => {
+    const card = el("div", "", "card");
+    card.append(el("b", String(r.text || "")), el("br"), el("small", "المشكو منه: " + (r.about || "غير معروف")));
+    if (r.about && r.about !== from) card.append(bans[r.about] ? el("div", "✅ محظور") : button("🚫 احظره", async () => { if (confirm("تحظر هذا الشخص؟")) await set(ref(db, "banned/" + r.about), true); }, "red"));
+    card.append(button("🗑️ امسح الاعتراف والبلاغ", async () => { await set(ref(db, `wreports/${id}/${from}`), null); await set(ref(db, "wall/" + id), null); }), button("تجاهل البلاغ", () => set(ref(db, `wreports/${id}/${from}`), null)));
+    return card;
+  })).flat();
+  $("wreps").replaceChildren(...(wcards.length ? wcards : [el("p", "ماكو")]));
+  $("wall").replaceChildren(...Object.keys(wall).sort().reverse().slice(0, 15).map(id => {
+    const card = el("div", "", "card");
+    card.append(el("div", String(wall[id].text)), button("🗑️", () => set(ref(db, "wall/" + id), null)));
+    if (wall[id].from && !bans[wall[id].from]) card.append(button("🚫 احظر الكاتب", async () => { if (confirm("تحظر هذا الشخص؟")) await set(ref(db, "banned/" + wall[id].from), true); }, "red"));
+    return card;
+  }));
   const tally = {};
   for (const byUser of Object.values(ratings)) for (const r of Object.values(byUser)) if (r && r.to) { const t = tally[r.to] ||= { up: 0, down: 0 }; r.v > 0 ? t.up++ : t.down++; }
   const bad = Object.entries(tally).filter(([, t]) => t.down > 0).sort((x, y) => y[1].down - x[1].down).slice(0, 20).map(([uid, t]) => {
@@ -143,13 +159,16 @@ $("clean").onclick = async () => {
     const groups = (await get(ref(db, "groups"))).val() || {}, greported = (await get(ref(db, "greports"))).val() || {};
     const oldGroups = Object.keys(groups).filter(id => !greported[id] && Date.now() - madeAt(id) > day);
     const pool = (await get(ref(db, "bottles/pool"))).val() || {}, breported = (await get(ref(db, "breports"))).val() || {};
+    const wallAll = (await get(ref(db, "wall"))).val() || {}, wrep = (await get(ref(db, "wreports"))).val() || {};
+    const oldWall = Object.keys(wallAll).filter(id => !wrep[id] && Date.now() - (wallAll[id].at || 0) > 7 * day);
     const oldBottles = Object.keys(pool).filter(id => !breported[id] && Date.now() - (pool[id].at || 0) > 3 * day);
-    if (!old.length && !oldGroups.length && !oldBottles.length) $("cleaned").textContent = "ماكو شي قديم 👌";
-    else if (confirm(`تحذف ${old.length} محادثة، ${oldGroups.length} غرفة جماعية، ${oldBottles.length} زجاجة نهائياً؟`)) {
+    if (!old.length && !oldGroups.length && !oldBottles.length && !oldWall.length) $("cleaned").textContent = "ماكو شي قديم 👌";
+    else if (confirm(`تحذف ${old.length} محادثة، ${oldGroups.length} غرفة جماعية، ${oldBottles.length} زجاجة، ${oldWall.length} اعتراف نهائياً؟`)) {
       for (const id of old) await set(ref(db, "rooms/" + id), null);
       for (const id of oldGroups) await set(ref(db, "groups/" + id), null);
       for (const id of oldBottles) await set(ref(db, "bottles/pool/" + id), null);
-      $("cleaned").textContent = "✅ انحذف " + (old.length + oldGroups.length + oldBottles.length);
+      for (const id of oldWall) await set(ref(db, "wall/" + id), null);
+      $("cleaned").textContent = "✅ انحذف " + (old.length + oldGroups.length + oldBottles.length + oldWall.length);
     } else $("cleaned").textContent = "";
   } catch (e) { $("cleaned").textContent = "ما صار، تأكد من القواعد"; }
   $("clean").disabled = false;
@@ -169,6 +188,8 @@ try {
   }, denied);
   onValue(ref(db, "breports"), s => { breps = s.val() || {}; draw(); }, () => {});
   onValue(ref(db, "greports"), s => { greps = s.val() || {}; draw(); }, () => {});
+  onValue(ref(db, "wreports"), s => { wreps = s.val() || {}; draw(); }, () => {});
+  onValue(ref(db, "wall"), s => { wall = s.val() || {}; draw(); }, () => {});
   onValue(ref(db, "ratings"), s => { ratings = s.val() || {}; draw(); }, () => {});
   onValue(ref(db, "banned"), s => { bans = s.val() || {}; draw(); }, denied);
 } catch (e) { $("state").textContent = "ما گدرنا نتصل، حدّث الصفحة."; }
